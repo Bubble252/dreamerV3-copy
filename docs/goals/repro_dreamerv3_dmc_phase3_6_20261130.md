@@ -86,6 +86,8 @@ Phase 2 的 smoke 只证明代码链路可运行，不是论文复现结果。
 - 完成主实现与 r2dreamer 各两组 1-seed screen：
   - Proprio Walker Walk，500K；
   - Vision Walker Walk，1M；
+- 为观察不同动力学，再完成四个 Cheetah Run 最终 checkpoint screen：
+  - 主实现/r2dreamer × Proprio/Vision；
 - 在 screen 和全部 DMC 任务名 preflight 通过后，完成：
   - Proprio 18 tasks × seeds `0,1,2,3,4`；
   - Vision 20 tasks × seeds `0,1,2,3,4`；
@@ -93,8 +95,10 @@ Phase 2 的 smoke 只证明代码链路可运行，不是论文复现结果。
 - 对代表性 Walker Walk 保存 25%/50%/100% checkpoint，并离线提取固定评价 episode
   的 posterior、prior、deterministic state、stochastic state、feature、action、
   reward、continuation、value、视觉重建和 open-loop prediction；
+- 增加潜空间健康度、时序预测、奖励/价值校准、策略行为、训练健康和实现差异指标；
+- 对 Cheetah Run 只做最终 checkpoint 分析，用来检查表征是否只适用于 Walker 形态；
 - 生成中间表征学习包：压缩 `.npz`、索引 JSON/CSV、PCA/轨迹图、KL/重建误差曲线、
-  中文 Markdown/HTML 解读；
+  指标热力图、校准图、中文 Markdown/HTML 解读和本地交互页面；
 - 生成 `REPRODUCED` / `DATA_MISMATCH` / `INVALID_INCOMPLETE_EVAL` /
   `FAILED_RUNTIME` 结论。
 
@@ -136,7 +140,8 @@ reproduction/
 │   ├── dmc_dual_domain_matrix.json
 │   ├── dmc_paper_targets.json
 │   ├── dmc_eligible_cells.jsonl
-│   └── r2dreamer_comparison_screen.json
+│   ├── r2dreamer_comparison_screen.json
+│   └── diagnostics.json
 ├── scripts/
 │   ├── check_matrix.py
 │   ├── probe_dmc_tasks.py
@@ -182,6 +187,11 @@ reproduction/
 - 中间表征只采集代表性 Walker Walk，不扩成 190-run 全量；
 - 中间表征 checkpoint：Proprio `125K/250K/500K`，Vision `250K/500K/1M`；
 - 中间表征固定 `seed=0`、相同 10 个评价 episode、主实现与 r2dreamer 各一套；
+- Cheetah Run 只分析最终 checkpoint，不保存中间 milestone；
+- 诊断配置统一写入 `reproduction/configs/diagnostics.json`；
+- open-loop 固定 context 5、horizons `1/5/15/45`；
+- action sensitivity 固定每维扰动 `-0.5/+0.5`，不改变训练动作；
+- 学习诊断只读取 checkpoint、评价数据和已有 metrics，不改变 actor/critic 输入；
 - 原始表征使用 `.npz`，不保存 pickle 对象；所有 array 必须在 manifest 写 shape/dtype；
 - 正式矩阵启动前冻结任务、配置、seed 和输出目录；
 - 失败结果保留，不覆盖已存在 run；
@@ -431,6 +441,7 @@ git commit -m "docs(dreamer): record server reproduction environment"
 ### Task 3C：建立中间表征 artifact pipeline
 
 **Files:**
+- Create: `reproduction/configs/diagnostics.json`
 - Create: `reproduction/scripts/capture_milestone_checkpoints.py`
 - Create: `reproduction/scripts/extract_representations.py`
 - Create: `reproduction/scripts/analyze_representations.py`
@@ -458,6 +469,18 @@ def test_representation_manifest_requires_shapes_and_dtype():
 
 def test_checkpoint_capture_rejects_non_milestone():
     assert should_copy(123_000, [125_000, 250_000, 500_000]) is False
+
+
+def test_diagnostics_protocol_is_fixed():
+    config = load_diagnostics_config()
+    assert config["episodes"] == 10
+    assert config["context_steps"] == 5
+    assert config["open_loop_horizons"] == [1, 5, 15, 45]
+    assert config["action_sensitivity_deltas"] == [-0.5, 0.5]
+
+
+def test_effective_rank_rejects_empty_matrix():
+    assert effective_rank(np.empty((0, 8))) is None
 ```
 
 - [ ] **Step 2: 运行测试确认失败**
@@ -482,12 +505,12 @@ artifacts/checkpoints/<run_id>/step_<step>.pt
 固定：
 
 ```text
-task = dmc_walker_walk
 seed = 0
 episodes = 10
 policy = eval/mode()
 implementations = dreamerv3-torch, r2dreamer
-checkpoints = 25%, 50%, 100%
+walker_walk = 25%, 50%, 100% checkpoints
+cheetah_run = final checkpoint only
 ```
 
 每个 checkpoint 和每个 episode 保存：
@@ -531,18 +554,57 @@ artifacts/representations/<run_id>/<checkpoint_step>/episode_<id>.npz
 `analyze_representations.py` 生成：
 
 - `feat` 的 PCA 二维轨迹，按 episode 和 checkpoint 着色；
+- `feat` 的 effective rank 和 stable rank；
+- `deter`、`stoch`、`feat` 的 mean/variance 和逐维 activation；
 - `deter`/`stoch` 的 norm 随环境 step 变化；
 - posterior 与 prior 的 KL；
-- latent categorical activation/entropy；
+- 每个 categorical code 的使用率、posterior entropy 和 dead category 比例；
+- posterior-prior KL 随 rollout horizon 的变化；
+- open-loop observation/reward error 在 `1/5/15/45` 步 horizon 的曲线；
+- action 每维 `-0.5/+0.5` 扰动引起的 feature/reward/value 变化；
 - action、reward、continuation、value 曲线；
+- reward prediction error/calibration、continuation calibration、value prediction error；
+- value 对离线 discounted return 的散点图和 one-step Bellman residual；
+- action mean/std、saturation rate 和 temporal smoothness；
+- 从 `metrics.jsonl` 提取的 loss、gradient norm、AGC clip、KL、entropy、UTD 和 FPS；
+- 主实现与 r2dreamer 在同一 task/checkpoint/episode 上的指标差；
 - Vision reconstruction 和 open-loop MSE；
 - 多 step 原图/重建/open-loop 对照图。
+
+已有 `metrics.jsonl` 必须原样汇总，不重复实现。至少包括：
+
+```text
+model_loss, height_loss, orientations_loss, velocity_loss,
+reward_loss, cont_loss, kl, dyn_loss, rep_loss,
+prior_ent, post_ent, actor_entropy, actor_loss, actor_grad_norm,
+value_loss, value_grad_norm, imag_reward_* , imag_action_*,
+target_* , value_* , update_count, dataset_size, fps
+```
+
+AGC clip fraction 若现有 telemetry 没有，记录 `TELEMETRY_MISSING`，不为学习报告修改
+训练核心；UTD 可从 `update_count/dataset_size` 派生。reward/continuation calibration
+使用固定 bin 的预测均值、真实均值、MAE 和 correlation；continuation 同时报告 Brier
+score。value calibration 使用预测值与离线 discounted return 的 MAE、correlation
+和 one-step Bellman residual。
+
+effective rank 定义为中心化 `feat` 协方差矩阵奇异值 `s_i` 的熵指数：
+
+```text
+p_i = s_i / sum(s)
+effective_rank = exp(-sum(p_i * log(p_i)))
+```
+
+categorical code 使用率按每个 `[category, code]` 的平均 posterior probability 计算；
+当平均概率低于 `1/32` 时，该 code 在该 checkpoint 标记为 dead。
 
 输出到：
 
 ```text
 reproduction/results/representations/
 ├── plots/
+├── index.html
+├── checkpoint_metric_heatmap.csv
+├── calibration.csv
 ├── metrics.csv
 ├── representation_report.md
 ├── representation_report.html
@@ -559,6 +621,12 @@ reproduction/results/representations/
 - `prior`：只根据历史动作预测的状态；
 - `feat`：actor/critic/reward heads 实际读取的表征；
 - KL：预测与实际观测之间的差异；
+- posterior entropy/code usage：模型是否只使用少数离散 latent；
+- effective rank：高维 feature 是否实际利用了多个方向；
+- open-loop error：想象预测随 horizon 增加如何退化；
+- reward/continue/value calibration：预测头是否只在训练分布内可靠；
+- action sensitivity：改变动作时世界模型是否产生一致且有区分度的响应；
+- Walker 与 Cheetah：表征是否只适配单一行走形态；
 - 25%→50%→100%：哪些量趋于稳定，哪些仍变化。
 
 报告不得把 PCA 接近解释成因果或语义等价，只写可观察现象、可能解释和证伪方式。
@@ -577,6 +645,7 @@ paper_comparison: false
 
 ```bash
 git add \
+  reproduction/configs/diagnostics.json \
   reproduction/scripts/capture_milestone_checkpoints.py \
   reproduction/scripts/extract_representations.py \
   reproduction/scripts/analyze_representations.py \
@@ -602,7 +671,8 @@ posterior/prior/deter/stoch/feat，并能生成 PCA、KL 和中文报告。
 
 **Interfaces:**
 - Consumes: 冻结矩阵、主实现和 r2dreamer 环境。
-- Produces: 四个 screen run 和实现差异摘要。
+- Produces: Walker 的四组演化 screen、Cheetah 的四组最终 checkpoint screen，
+  共八个 run 和实现差异摘要。
 
 - [ ] **Step 1: 运行主实现 Proprio Walker Walk**
 
@@ -654,6 +724,21 @@ trainer.eval_episode_num=10
 不覆盖主实现结果，使用独立 logdir。每个 run 同时启动 checkpoint monitor，
 milestones 必须与对应旧实现完全相同。
 
+- [ ] **Step 3B: 运行 Cheetah Run 最终 checkpoint screen**
+
+对主实现和 r2dreamer 分别运行：
+
+```text
+dmc_proprio: task=dmc_cheetah_run, steps=500000
+dmc_vision:  task=dmc_cheetah_run, steps=1000000
+seed = 0
+envs = 16
+eval_episode_num = 10
+```
+
+Cheetah 只保留最终 checkpoint，不启动 milestone monitor。其他配置与 Walker 对应域
+完全一致。
+
 - [ ] **Step 4: 验证 run**
 
 ```bash
@@ -661,16 +746,17 @@ milestones 必须与对应旧实现完全相同。
   --run-root "$SCREEN_RUN_ROOT" \
   --manifest-root reproduction/manifests/screen \
   --expected-task dmc_walker_walk \
+  --expected-task dmc_cheetah_run \
   --expected-seed 0
 ```
 
 验证 checkpoint、有限 metrics、complete evaluation 和 manifest。
-同时检查 milestone checkpoint 数量和 SHA-256。
+同时检查 Walker milestone checkpoint 数量和 SHA-256，以及 Cheetah 最终 checkpoint。
 
 - [ ] **Step 5: 汇总 screen**
 
-`screen_summary.json` 记录实际 steps、wall time、FPS、GPU、显存、eval episode 数、
-最近 eval return、实现来源和 milestone checkpoint manifest。
+`screen_summary.json` 记录八个 run 的实际 steps、wall time、FPS、GPU、显存、
+eval episode 数、最近 eval return、实现来源和 checkpoint manifest。
 
 - [ ] **Step 6: Commit**
 
@@ -684,9 +770,9 @@ git diff --cached --check
 git commit -m "feat(dreamer): record DMC implementation screen"
 ```
 
-**Gate 4:** 四个 screen 都有完整评价且无 NaN/Inf，每个 run 的 milestone checkpoint
-完整，主实现与 r2dreamer 的吞吐/显存可解释。此时停止，向用户报告预计 formal
-GPU 小时并请求正式矩阵启动批准。
+**Gate 4:** 八个 screen（Walker 4 + Cheetah 4）都有完整评价且无 NaN/Inf；
+Walker milestone 完整，Cheetah 最终 checkpoint 存在；主实现与 r2dreamer 的
+吞吐/显存可解释。此时停止，向用户报告预计 formal GPU 小时并请求正式矩阵启动批准。
 
 ---
 
@@ -836,7 +922,7 @@ git commit -m "feat(dreamer): add guarded DMC matrix runner"
 - Modify: `research/LEDGER.jsonl`
 
 **Interfaces:**
-- Consumes: 论文 Table 11/12、90+100 formal cells、四个 screen 和全部 manifests。
+- Consumes: 论文 Table 11/12、90+100 formal cells、八个 screen 和全部 manifests。
 - Produces: 唯一复现分类、逐任务对照、图、限制和下一阶段决策。
 
 - [ ] **Step 1: 写失败测试**
@@ -923,8 +1009,8 @@ git commit -m "docs(dreamer): report DMC dual-domain reproduction"
 |---|---|---:|---|
 | G3A | 双实现 smoke | 两实现均退出 0，metrics 有限 | `IMPLEMENTATION_SMOKE_FAIL` |
 | G3B | 服务器环境 | clean worktree、固定 commit、GPU/渲染可用 | `SERVER_ENV_INVALID` |
-| G3C | 中间表征 pipeline | smoke checkpoint 可提取 posterior/prior/feat 并出报告 | `REPRESENTATION_INVALID` |
-| G4 | 1-seed screen | 4/4 完成、milestone 完整且无 NaN/Inf | `SCREEN_INVALID` |
+| G3C | 中间表征 pipeline | smoke checkpoint 可提取基础张量并生成诊断配置 | `REPRESENTATION_INVALID` |
+| G4 | 1-seed screen | 8/8 完成、Walker milestone/Cheetah final 完整且无 NaN/Inf | `SCREEN_INVALID` |
 | G5-P | Proprio formal | 90/90 cells | `INVALID_INCOMPLETE_EVAL` |
 | G5-V | Vision formal | 100/100 cells | `INVALID_INCOMPLETE_EVAL` |
 | G6 | 论文对照 | coverage、阈值和分类完整 | `DATA_MISMATCH` |
@@ -978,14 +1064,20 @@ git commit -m "docs(dreamer): report DMC dual-domain reproduction"
 - formal envs=16，eval_episode_num=10；
 - screen seed=0；
 - Ball In Cup Catch 写作 dmc_cup_catch。
+- Walker Walk 保存 25%/50%/100% checkpoint；Cheetah Run 只保存最终 checkpoint；
+- 诊断配置固定 10 episodes、context 5、open-loop horizons 1/5/15/45、
+  action sensitivity ±0.5。
 
 执行顺序：
 1. 先运行 tests、checker 和只读服务器审计；
 2. 完成 r2dreamer/主实现 smoke；
 3. 完成中间表征 pipeline，并用现有 smoke checkpoint 做本地接口测试；
-4. 完成服务器环境与四个 1-seed screen，同时保存 25%/50%/100% milestone；
+4. 完成服务器环境与八个 1-seed screen：Walker 四组保存 25%/50%/100% milestone，
+   Cheetah 四组只保存最终 checkpoint；
 5. 离线提取固定评价 episode 的 posterior、prior、deter、stoch、feat、
-   action/value/reward 和 Vision 重建，生成中文学习报告；
+   action/value/reward 和 Vision 重建；计算 effective rank、code usage、dead latent、
+   KL-horizon、open-loop、reward/continue/value calibration、action sensitivity、
+   action smoothness/saturation、训练健康度和实现差异，生成中文学习报告；
 6. 到 Gate 4 停止，报告 screen、表征检查、GPU 小时估计和待启动矩阵，等待用户批准；
 7. 用户批准后才启动 90-run Proprio 和 100-run Vision；
 8. 完成论文对照、representation result、manifest 和 Research Ledger。
