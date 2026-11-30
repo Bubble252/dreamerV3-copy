@@ -25,7 +25,8 @@ legacy: false
 
 **Goal:** 从已通过的 Phase 2 smoke 继续，完成固定 `r2dreamer` 对照、8×4090
 screen、DMC Proprio 18×5 与 DMC Vision 20×5 formal，并生成与论文 Table 11/12
-可追溯的复现报告。
+可追溯的复现报告；同时对代表性任务采集 25%/50%/100% checkpoint 的中间表征，
+形成可供学习 RSSM 内部工作原理的中文图解和原始数组。
 
 **Architecture:** 指定 `dreamerv3-torch` 仍是主实现，`r2dreamer@becf3387` 只作为
 当前实现对照。本地负责源码、环境、配置和轻量 smoke；服务器负责 screen 和 formal。
@@ -89,6 +90,11 @@ Phase 2 的 smoke 只证明代码链路可运行，不是论文复现结果。
   - Proprio 18 tasks × seeds `0,1,2,3,4`；
   - Vision 20 tasks × seeds `0,1,2,3,4`；
 - 与论文 Table 11/12 比较 task mean、task median、逐任务分数和 coverage；
+- 对代表性 Walker Walk 保存 25%/50%/100% checkpoint，并离线提取固定评价 episode
+  的 posterior、prior、deterministic state、stochastic state、feature、action、
+  reward、continuation、value、视觉重建和 open-loop prediction；
+- 生成中间表征学习包：压缩 `.npz`、索引 JSON/CSV、PCA/轨迹图、KL/重建误差曲线、
+  中文 Markdown/HTML 解读；
 - 生成 `REPRODUCED` / `DATA_MISMATCH` / `INVALID_INCOMPLETE_EVAL` /
   `FAILED_RUNTIME` 结论。
 
@@ -98,6 +104,8 @@ Phase 2 的 smoke 只证明代码链路可运行，不是论文复现结果。
 - 不把 r2dreamer 当主实现；
 - 不修改旧仓库的 Dreamer 核心算法；
 - 不启动水下环境适配或长训练；
+- 不为 190 个 formal run 全量保存逐 step latent；
+- 不把中间表征当作新的训练目标或修改 actor/critic 输入；
 - 不用 smoke/screen 冒充 formal；
 - 不换 seed、补预算或回调阈值救失败结果；
 - 不自动 push；正式矩阵启动前另设用户确认 Gate。
@@ -134,10 +142,14 @@ reproduction/
 │   ├── probe_dmc_tasks.py
 │   ├── run_matrix.py
 │   ├── validate_run.py
+│   ├── capture_milestone_checkpoints.py
+│   ├── extract_representations.py
+│   ├── analyze_representations.py
 │   └── compare_paper.py
 ├── tests/
 │   ├── test_matrix_contract.py
 │   ├── test_matrix_runner.py
+│   ├── test_representation_contract.py
 │   └── test_result_aggregation.py
 ├── manifests/
 │   ├── r2dreamer_SOURCE.json
@@ -148,6 +160,7 @@ reproduction/
     ├── screen_summary.json
     ├── proprio_summary.json
     ├── vision_summary.json
+    ├── representations/
     └── repro_dreamerv3_dmc_result_20261130.md
 ```
 
@@ -166,6 +179,10 @@ reproduction/
 - 论文任务 `Ball In Cup Catch` 在本仓库中写作 `dmc_cup_catch`；
 - 每个 run 必须有独立 `run_id`、logdir、config hash、commit 和 GPU 记录；
 - checkpoint 选择规则固定为预算末尾 `latest.pt`；
+- 中间表征只采集代表性 Walker Walk，不扩成 190-run 全量；
+- 中间表征 checkpoint：Proprio `125K/250K/500K`，Vision `250K/500K/1M`；
+- 中间表征固定 `seed=0`、相同 10 个评价 episode、主实现与 r2dreamer 各一套；
+- 原始表征使用 `.npz`，不保存 pickle 对象；所有 array 必须在 manifest 写 shape/dtype；
 - 正式矩阵启动前冻结任务、配置、seed 和输出目录；
 - 失败结果保留，不覆盖已存在 run；
 - 自动 commit 允许，自动 push 不允许。
@@ -182,6 +199,7 @@ reproduction/
 - 日志或 checkpoint 复用旧 run：runner 必须拒绝非空 run root。
 - 两实现差异小于 seed 标准差：结果必须写 `INCONCLUSIVE`，不能选 winner。
 - 预算末尾循环多执行一次不等于协议变更：manifest 同时记录请求预算和实际 logger 步数。
+- milestone checkpoint 被覆盖或 episode 不一致：表征结果无效，不能比较训练阶段。
 
 ---
 
@@ -410,6 +428,170 @@ git commit -m "docs(dreamer): record server reproduction environment"
 
 **Gate 3B:** 服务器 smoke 正常退出，worktree clean，commit 固定。
 
+### Task 3C：建立中间表征 artifact pipeline
+
+**Files:**
+- Create: `reproduction/scripts/capture_milestone_checkpoints.py`
+- Create: `reproduction/scripts/extract_representations.py`
+- Create: `reproduction/scripts/analyze_representations.py`
+- Create: `reproduction/tests/test_representation_contract.py`
+- Create: `reproduction/results/representations/representation_report.md`
+- Create: `reproduction/results/representations/representation_manifest.json`
+
+**Interfaces:**
+- Consumes: 主实现/r2dreamer 的 Walker Walk screen，固定评价 episode 和 milestone steps。
+- Produces: 供人工学习 RSSM 的原始数组、统计 CSV、图片和中文解释；不改变训练输入。
+
+- [ ] **Step 1: 写失败测试**
+
+```python
+def test_checkpoint_milestones_match_domain():
+    assert milestones("dmc_proprio") == [125_000, 250_000, 500_000]
+    assert milestones("dmc_vision") == [250_000, 500_000, 1_000_000]
+
+
+def test_representation_manifest_requires_shapes_and_dtype():
+    manifest = load_representation_manifest()
+    assert manifest["arrays"]["post_logit"]["shape"] == [500, 32, 32]
+    assert manifest["arrays"]["post_logit"]["dtype"] == "float32"
+
+
+def test_checkpoint_capture_rejects_non_milestone():
+    assert should_copy(123_000, [125_000, 250_000, 500_000]) is False
+```
+
+- [ ] **Step 2: 运行测试确认失败**
+
+```bash
+.venv/bin/python -m pytest reproduction/tests/test_representation_contract.py -q
+```
+
+- [ ] **Step 3: 实现 milestone checkpoint 捕获**
+
+`capture_milestone_checkpoints.py` 监控 `metrics.jsonl` 和 `latest.pt`，在到达
+`125K/250K/500K` 或 `250K/500K/1M` 时复制 checkpoint：
+
+```text
+artifacts/checkpoints/<run_id>/step_<step>.pt
+```
+
+只复制，不修改训练循环。目标文件已存在且 hash 不同则拒绝覆盖。
+
+- [ ] **Step 4: 实现离线表征提取**
+
+固定：
+
+```text
+task = dmc_walker_walk
+seed = 0
+episodes = 10
+policy = eval/mode()
+implementations = dreamerv3-torch, r2dreamer
+checkpoints = 25%, 50%, 100%
+```
+
+每个 checkpoint 和每个 episode 保存：
+
+```text
+post.logit      [T, 32, 32]
+post.stoch      [T, 1024]
+post.mean       [T, 1024]
+post.std        [T, 1024]
+prior.logit     [T, 32, 32]
+deter           [T, 512]
+feat            [T, 1536]
+action          [T, A]
+action_logprob  [T]
+reward          [T]
+continuation    [T]
+value           [T]
+```
+
+Vision 额外保存：
+
+```text
+observation_image        [T, 64, 64, 3]
+reconstruction_image     [T, 64, 64, 3]
+open_loop_prediction     [T, 64, 64, 3]
+reconstruction_mse       [T]
+open_loop_mse_by_horizon [H]
+```
+
+原始数组写入压缩 `.npz`：
+
+```text
+artifacts/representations/<run_id>/<checkpoint_step>/episode_<id>.npz
+```
+
+`.npz` 禁止保存 Python object；array 名、shape、dtype、单位和语义写入
+`episode_<id>.json`。
+
+- [ ] **Step 5: 生成学习用派生结果**
+
+`analyze_representations.py` 生成：
+
+- `feat` 的 PCA 二维轨迹，按 episode 和 checkpoint 着色；
+- `deter`/`stoch` 的 norm 随环境 step 变化；
+- posterior 与 prior 的 KL；
+- latent categorical activation/entropy；
+- action、reward、continuation、value 曲线；
+- Vision reconstruction 和 open-loop MSE；
+- 多 step 原图/重建/open-loop 对照图。
+
+输出到：
+
+```text
+reproduction/results/representations/
+├── plots/
+├── metrics.csv
+├── representation_report.md
+├── representation_report.html
+└── representation_manifest.json
+```
+
+- [ ] **Step 6: 写中文学习说明**
+
+报告必须逐项解释：
+
+- `deter`：循环状态记住了什么；
+- `stoch`：当前离散随机潜变量；
+- `posterior`：看过当前观测后的状态；
+- `prior`：只根据历史动作预测的状态；
+- `feat`：actor/critic/reward heads 实际读取的表征；
+- KL：预测与实际观测之间的差异；
+- 25%→50%→100%：哪些量趋于稳定，哪些仍变化。
+
+报告不得把 PCA 接近解释成因果或语义等价，只写可观察现象、可能解释和证伪方式。
+
+- [ ] **Step 7: 用现有 smoke checkpoint 做本地接口测试**
+
+现有 smoke 只有最终 checkpoint。先以 `checkpoint_step=3000`、1 episode、
+`seed=0` 跑通提取和绘图链路；该结果标记：
+
+```text
+learning_artifact: true
+paper_comparison: false
+```
+
+- [ ] **Step 8: Commit**
+
+```bash
+git add \
+  reproduction/scripts/capture_milestone_checkpoints.py \
+  reproduction/scripts/extract_representations.py \
+  reproduction/scripts/analyze_representations.py \
+  reproduction/tests/test_representation_contract.py \
+  reproduction/results/representations/representation_report.md \
+  reproduction/results/representations/representation_manifest.json
+git diff --cached --check
+git commit -m "feat(dreamer): add intermediate representation artifacts"
+```
+
+原始 `.npz`、checkpoint、视频和大图不提交 Git。
+
+**Gate 3C:** 测试通过；从现有 smoke checkpoint 成功提取固定 episode 的
+posterior/prior/deter/stoch/feat，并能生成 PCA、KL 和中文报告。
+
 ### Task 4：运行主实现和 r2dreamer 的 1-seed screen
 
 **Files:**
@@ -427,6 +609,12 @@ git commit -m "docs(dreamer): record server reproduction environment"
 ```bash
 : "${DREAMER_GPU:?set to the exact free GPU id from the immediately preceding audit}"
 export SCREEN_RUN_ROOT=/data/yhx/underwater-robotics/runs/dreamerv3-torch/20261130-screen
+export SCREEN_CHECKPOINT_ROOT=/data/yhx/underwater-robotics/checkpoints/dreamerv3-torch/20261130-screen
+.venv/bin/python reproduction/scripts/capture_milestone_checkpoints.py \
+  --run-dir "$SCREEN_RUN_ROOT/proprio-walker-walk-s0" \
+  --domain dmc_proprio \
+  --output-root "$SCREEN_CHECKPOINT_ROOT/proprio-walker-walk-s0" &
+capture_pid=$!
 xvfb-run -a .venv/bin/python dreamer.py \
   --configs dmc_proprio \
   --task dmc_walker_walk \
@@ -436,6 +624,7 @@ xvfb-run -a .venv/bin/python dreamer.py \
   --envs 16 \
   --device "cuda:$DREAMER_GPU" \
   --logdir "$SCREEN_RUN_ROOT/proprio-walker-walk-s0"
+wait "$capture_pid"
 ```
 
 - [ ] **Step 2: 运行主实现 Vision Walker Walk**
@@ -446,6 +635,8 @@ xvfb-run -a .venv/bin/python dreamer.py \
 --configs dmc_vision
 --steps 1000000
 ```
+
+Vision run 前同样启动 checkpoint monitor，milestones 为 `250K/500K/1M`。
 
 - [ ] **Step 3: 运行 r2dreamer Proprio/Vision Walker Walk**
 
@@ -460,7 +651,8 @@ seed=0
 trainer.eval_episode_num=10
 ```
 
-不覆盖主实现结果，使用独立 logdir。
+不覆盖主实现结果，使用独立 logdir。每个 run 同时启动 checkpoint monitor，
+milestones 必须与对应旧实现完全相同。
 
 - [ ] **Step 4: 验证 run**
 
@@ -473,11 +665,12 @@ trainer.eval_episode_num=10
 ```
 
 验证 checkpoint、有限 metrics、complete evaluation 和 manifest。
+同时检查 milestone checkpoint 数量和 SHA-256。
 
 - [ ] **Step 5: 汇总 screen**
 
 `screen_summary.json` 记录实际 steps、wall time、FPS、GPU、显存、eval episode 数、
-最近 eval return 和实现来源。
+最近 eval return、实现来源和 milestone checkpoint manifest。
 
 - [ ] **Step 6: Commit**
 
@@ -491,8 +684,9 @@ git diff --cached --check
 git commit -m "feat(dreamer): record DMC implementation screen"
 ```
 
-**Gate 4:** 四个 screen 都有完整评价且无 NaN/Inf，主实现与 r2dreamer 的吞吐/显存
-可解释。此时停止，向用户报告预计 formal GPU 小时并请求正式矩阵启动批准。
+**Gate 4:** 四个 screen 都有完整评价且无 NaN/Inf，每个 run 的 milestone checkpoint
+完整，主实现与 r2dreamer 的吞吐/显存可解释。此时停止，向用户报告预计 formal
+GPU 小时并请求正式矩阵启动批准。
 
 ---
 
@@ -729,7 +923,8 @@ git commit -m "docs(dreamer): report DMC dual-domain reproduction"
 |---|---|---:|---|
 | G3A | 双实现 smoke | 两实现均退出 0，metrics 有限 | `IMPLEMENTATION_SMOKE_FAIL` |
 | G3B | 服务器环境 | clean worktree、固定 commit、GPU/渲染可用 | `SERVER_ENV_INVALID` |
-| G4 | 1-seed screen | 4/4 完成且无 NaN/Inf | `SCREEN_INVALID` |
+| G3C | 中间表征 pipeline | smoke checkpoint 可提取 posterior/prior/feat 并出报告 | `REPRESENTATION_INVALID` |
+| G4 | 1-seed screen | 4/4 完成、milestone 完整且无 NaN/Inf | `SCREEN_INVALID` |
 | G5-P | Proprio formal | 90/90 cells | `INVALID_INCOMPLETE_EVAL` |
 | G5-V | Vision formal | 100/100 cells | `INVALID_INCOMPLETE_EVAL` |
 | G6 | 论文对照 | coverage、阈值和分类完整 | `DATA_MISMATCH` |
@@ -787,10 +982,13 @@ git commit -m "docs(dreamer): report DMC dual-domain reproduction"
 执行顺序：
 1. 先运行 tests、checker 和只读服务器审计；
 2. 完成 r2dreamer/主实现 smoke；
-3. 完成服务器环境与四个 1-seed screen；
-4. 到 Gate 4 停止，报告 screen、GPU 小时估计和待启动矩阵，等待用户批准；
-5. 用户批准后才启动 90-run Proprio 和 100-run Vision；
-6. 完成论文对照、result、manifest 和 Research Ledger。
+3. 完成中间表征 pipeline，并用现有 smoke checkpoint 做本地接口测试；
+4. 完成服务器环境与四个 1-seed screen，同时保存 25%/50%/100% milestone；
+5. 离线提取固定评价 episode 的 posterior、prior、deter、stoch、feat、
+   action/value/reward 和 Vision 重建，生成中文学习报告；
+6. 到 Gate 4 停止，报告 screen、表征检查、GPU 小时估计和待启动矩阵，等待用户批准；
+7. 用户批准后才启动 90-run Proprio 和 100-run Vision；
+8. 完成论文对照、representation result、manifest 和 Research Ledger。
 
 硬约束：
 - 允许自动 commit，不自动 push；
