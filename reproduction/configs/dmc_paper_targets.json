@@ -1,0 +1,62 @@
+{
+  "source": {
+    "paper": "Mastering Diverse Domains through World Models",
+    "arxiv": "2301.04104v2",
+    "tables": {
+      "dmc_proprio": 11,
+      "dmc_vision": 12
+    }
+  },
+  "domains": {
+    "dmc_proprio": {
+      "mean": 871,
+      "median": 754,
+      "tasks": {
+        "dmc_acrobot_swingup": 134,
+        "dmc_cup_catch": 962,
+        "dmc_cartpole_balance": 990,
+        "dmc_cartpole_balance_sparse": 990,
+        "dmc_cartpole_swingup": 852,
+        "dmc_cartpole_swingup_sparse": 491,
+        "dmc_cheetah_run": 614,
+        "dmc_finger_spin": 931,
+        "dmc_finger_turn_easy": 793,
+        "dmc_finger_turn_hard": 889,
+        "dmc_hopper_hop": 113,
+        "dmc_hopper_stand": 576,
+        "dmc_pendulum_swingup": 788,
+        "dmc_reacher_easy": 954,
+        "dmc_reacher_hard": 938,
+        "dmc_walker_run": 649,
+        "dmc_walker_stand": 964,
+        "dmc_walker_walk": 936
+      }
+    },
+    "dmc_vision": {
+      "mean": 861,
+      "median": 786,
+      "tasks": {
+        "dmc_acrobot_swingup": 229,
+        "dmc_cup_catch": 972,
+        "dmc_cartpole_balance": 993,
+        "dmc_cartpole_balance_sparse": 964,
+        "dmc_cartpole_swingup": 861,
+        "dmc_cartpole_swingup_sparse": 759,
+        "dmc_cheetah_run": 836,
+        "dmc_finger_spin": 589,
+        "dmc_finger_turn_easy": 878,
+        "dmc_finger_turn_hard": 904,
+        "dmc_hopper_hop": 227,
+        "dmc_hopper_stand": 903,
+        "dmc_pendulum_swingup": 744,
+        "dmc_quadruped_run": 617,
+        "dmc_quadruped_walk": 811,
+        "dmc_reacher_easy": 951,
+        "dmc_reacher_hard": 862,
+        "dmc_walker_run": 684,
+        "dmc_walker_stand": 976,
+        "dmc_walker_walk": 961
+      }
+    }
+  }
+}

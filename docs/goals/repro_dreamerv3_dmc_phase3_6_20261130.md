@@ -1,15 +1,15 @@
 # REPRO-DREAMERV3-DMC-P3P6：完成 r2dreamer 对照、远端 screen、DMC formal 与论文对照
 
 **日期**：2026-11-30<br>
-**状态**：`DRAFT_FOR_APPROVAL`<br>
+**状态**：`IN_PROGRESS`<br>
 **仓库**：`dreamerv3-torch`<br>
 **父 Goal**：`REPRO-DREAMERV3-DMC`
 
 ```yaml
 goal_id: REPRO-DREAMERV3-DMC-P3P6
 repo: dreamerv3-torch
-status: DRAFT_FOR_APPROVAL
-phase: PLAN
+status: IN_PROGRESS
+phase: EXECUTION
 created: 2026-11-30
 updated: 2026-11-30
 parents:
@@ -227,7 +227,7 @@ reproduction/
 - Consumes: [01_技术栈.md](../reproduction/01_技术栈.md) 中的 18/20 任务列表。
 - Produces: `load_formal_matrix() -> dict` 和可执行矩阵 checker。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```python
 def test_formal_matrix_uses_paper_protocol():
@@ -245,7 +245,7 @@ def test_ball_in_cup_mapping():
     assert "dmc_ball_in_cup_catch" not in tasks
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 ```bash
 .venv/bin/python -m pytest reproduction/tests/test_matrix_contract.py -q
@@ -253,7 +253,7 @@ def test_ball_in_cup_mapping():
 
 期望：因矩阵/加载器不存在而失败。
 
-- [ ] **Step 3: 创建矩阵、论文目标和 checker**
+- [x] **Step 3: 创建矩阵、论文目标和 checker**
 
 矩阵必须冻结：
 
@@ -266,7 +266,7 @@ dmc_proprio = 18 tasks, 500000 steps, action_repeat 2
 dmc_vision = 20 tasks, 1000000 steps, action_repeat 2
 ```
 
-- [ ] **Step 4: 运行测试和 checker**
+- [x] **Step 4: 运行测试和 checker**
 
 ```bash
 .venv/bin/python -m pytest reproduction/tests/test_matrix_contract.py -q
@@ -276,7 +276,7 @@ dmc_vision = 20 tasks, 1000000 steps, action_repeat 2
 
 期望：测试通过，checker 退出码 0。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add \

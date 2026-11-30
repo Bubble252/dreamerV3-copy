@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "screen_seed": 0,
+  "formal_seeds": [0, 1, 2, 3, 4],
+  "envs": 16,
+  "eval_episode_num": 10,
+  "domains": {
+    "dmc_proprio": {
+      "steps": 500000,
+      "action_repeat": 2,
+      "tasks": [
+        "dmc_acrobot_swingup",
+        "dmc_cup_catch",
+        "dmc_cartpole_balance",
+        "dmc_cartpole_balance_sparse",
+        "dmc_cartpole_swingup",
+        "dmc_cartpole_swingup_sparse",
+        "dmc_cheetah_run",
+        "dmc_finger_spin",
+        "dmc_finger_turn_easy",
+        "dmc_finger_turn_hard",
+        "dmc_hopper_hop",
+        "dmc_hopper_stand",
+        "dmc_pendulum_swingup",
+        "dmc_reacher_easy",
+        "dmc_reacher_hard",
+        "dmc_walker_run",
+        "dmc_walker_stand",
+        "dmc_walker_walk"
+      ]
+    },
+    "dmc_vision": {
+      "steps": 1000000,
+      "action_repeat": 2,
+      "tasks": [
+        "dmc_acrobot_swingup",
+        "dmc_cup_catch",
+        "dmc_cartpole_balance",
+        "dmc_cartpole_balance_sparse",
+        "dmc_cartpole_swingup",
+        "dmc_cartpole_swingup_sparse",
+        "dmc_cheetah_run",
+        "dmc_finger_spin",
+        "dmc_finger_turn_easy",
+        "dmc_finger_turn_hard",
+        "dmc_hopper_hop",
+        "dmc_hopper_stand",
+        "dmc_pendulum_swingup",
+        "dmc_quadruped_run",
+        "dmc_quadruped_walk",
+        "dmc_reacher_easy",
+        "dmc_reacher_hard",
+        "dmc_walker_run",
+        "dmc_walker_stand",
+        "dmc_walker_walk"
+      ]
+    }
+  }
+}
