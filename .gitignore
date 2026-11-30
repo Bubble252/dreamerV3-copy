@@ -3,6 +3,7 @@ run*
 logdir*
 vis_*
 result*
+!/reproduction/scripts/run_smoke.sh
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
