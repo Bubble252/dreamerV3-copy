@@ -1,7 +1,7 @@
 # DMC Phase 4 Screen Progress
 
-**Updated**: 2026-12-01 20:44 +08:00<br>
-**Status**: `RUNNING / REDUCED_SCOPE / SINGLE_GPU`; reduced Gate 4 not reached
+**Updated**: 2026-12-01 21:58 +08:00<br>
+**Status**: `RUNNING / REDUCED_SCOPE / DUAL_GPU_QUEUED`; reduced Gate 4 not reached
 
 Scope: [reduced Walker-only matrix](../configs/dmc_reduced_matrix.json). The two main
 Walker screens are also the two reduced formal cells; their role is
@@ -17,10 +17,10 @@ Walker screens are also the two reduced formal cells; their role is
 | `configs.yaml` SHA-256 | `6ddfa13ed0f0329a7dd079a01c80ac5eca3cca2238ee01c5f6b2bf3b13762779` |
 | physical GPU | 2 |
 | process | alive |
-| latest observed step | `275,016 / 500,000` |
-| latest complete eval | step `274,984`, return `928.1819641113282`, 10 episodes |
-| latest training episodes | 16-env batch at step `271,976`, finite |
-| milestones captured | `125K`, `250K`（250K 实际观测为 274,984） |
+| latest observed step | `314,984 / 500,000` |
+| latest complete eval | step `305,000`, return `929.6852905273438`, 10 episodes |
+| latest training episodes | 16-env batch at step `303,976`, finite |
+| milestones captured | `125K`, `250K`, `300K`（250K 实际观测为 274,984） |
 | monitor | alive; exits when trainer exits |
 | next screen queue | alive; waits for GPU 2 to be fully free |
 
@@ -52,9 +52,11 @@ Evaluation history:
 
 ## Resources
 
-The user assigned exactly one RTX 4090. Physical GPU 2 is exclusively used for this
-reproduction; all runs are serialized. At the measured rate, the complete reduced B
-scope is estimated at about 14 days of GPU time.
+The user initially assigned one RTX 4090 and later raised the limit to two. Physical
+GPU 2 remains dedicated to the running main Proprio cell and then the main Vision
+cell. Physical GPU 3 is reserved for the r2dreamer Proprio and Vision cells. Each run
+still has exclusive use of its assigned GPU. The two-lane estimate for the remaining
+three runs is about 1.8 days of wall-clock time.
 
 ## DMC preflight
 
@@ -77,8 +79,8 @@ Evidence: `reproduction/results/dmc_task_probe.json`.
 
 ## Next
 
-1. Capture `125K`, `250K`, and `500K` checkpoints when reached.
+1. Capture `400K` and `500K` checkpoints when reached.
 2. Validate the completed Walker run and add its YAML manifest.
-3. Continue the remaining three Walker screens after GPU 2 is released.
+3. Run the remaining three Walker screens on the audited two-GPU lanes.
 4. Run 6 Proprio + 6 Vision representative tasks with seed 0.
 5. Stop at reduced Gate 4 to report coverage and seed-0 results.

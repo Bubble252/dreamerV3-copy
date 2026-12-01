@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-01<br>
 **Parent**: `repro_dreamerv3_dmc_reduced_1seed_20261201.md`<br>
-**Status**: `D1_DECIDED / D2_DECIDED / D3_DECIDED / D4_DECIDED / D5_DECIDED / D6_DECIDED / D7_DECIDED / D8_DECIDED / D9_DECIDED / D10_DECIDED / D11_DECIDED`
+**Status**: `D1_DECIDED / D2_DECIDED / D3_DECIDED / D4_DECIDED / D5_DECIDED / D6_DECIDED / D7_DECIDED / D8_DECIDED / D9_DECIDED / D10_DECIDED / D11_DECIDED / D12_DECIDED`
 
 本文件逐项记录会影响实验范围、结论强度、运行时间或数据保留的决定。每次只讨论一项；
 用户确认后再把该项从 `PENDING` 改为 `DECIDED`，并同步到主 Goal 文档。
@@ -11,7 +11,7 @@
 
 | ID | 决定 |
 |---|---|
-| F1 | 只使用一张 RTX 4090，所有 run 串行，不并发占用同一 GPU |
+| F1 | 最多使用两张 RTX 4090；每个 run 独占一张 GPU，同一 GPU 不并发 |
 | F2 | 保留主实现 Proprio Walker Walk 当前 run，不从头重跑 |
 | F3 | task/domain/implementation 的正式协议 seed 固定为 `0` |
 | F4 | formal 只跑主实现；r2dreamer 只用于 Walker implementation screen |
@@ -31,9 +31,10 @@
 | D6 | 判定阈值与结论标签 | Proprio ≥795.6、Vision ≥816.85 | `DECIDED` |
 | D7 | 远端 branch push 权限 | 自动推送到用户 GitHub copy | `DECIDED` |
 | D8 | 最终学习包范围 | 仅 Walker main/r2 双域 | `DECIDED` |
-| D9 | 单卡连续运行窗口 | 最多 4 天，自动继续 | `DECIDED` |
-| D10 | 每个 run 后先分析再下一个 | 完成验证、提取和分析后继续 | `DECIDED` |
+| D9 | 连续运行窗口 | 最多 4 天，自动继续；现允许最多两张 GPU | `DECIDED` |
+| D10 | 每个 run 的分析时机 | 每条 run 结束后立即验证、提取和分析；允许不同 GPU 的 run 重叠 | `DECIDED` |
 | D11 | checkpoint 保存间隔 | 每 100K 一次，并保留 25%/50%/100% milestone | `DECIDED` |
+| D12 | 双卡执行拓扑 | GPU 2：主实现 Vision；GPU 3：r2 Proprio → r2 Vision | `DECIDED` |
 
 ## D1：任务覆盖
 
@@ -164,14 +165,15 @@ screen 和 reduced formal，不能伪装为独立复验。
 
 ### 用户决定
 
-`DECIDED (2026-12-01): allow up to 345600 seconds (4 days) of unattended,
-exclusive single-GPU serial execution`
+`DECIDED (2026-12-01): allow up to 345600 seconds (4 days) of unattended
+execution. Later on 2026-12-01 the user raised the allocation to at most two GPUs.`
 
 ## D10：逐 run 分析
 
 `DECIDED (2026-12-01)`
 
-每个 Walker run 结束后、下一个 run 启动前：
+每个 Walker run 结束后立即执行；不同 GPU 上的 run 可以重叠，但同一个 GPU 仍只跑
+一个训练或分析任务：
 
 1. 验证 run 完整性、有限指标、10 个评价 episode 和三个 milestone；
 2. 对所有已捕获的 100K/milestone checkpoints 各跑固定 10 个评价 episode；
@@ -179,6 +181,9 @@ exclusive single-GPU serial execution`
 4. Vision 额外提取图像、重建和 open-loop；
 5. 生成该 run 的指标、图、manifest 和中文报告；
 6. 硬错误停止队列；表征现象异常但数据完整时记录并继续。
+
+`DECIDED (2026-12-01): per-run analysis remains mandatory; cross-GPU overlap is
+allowed after the user expanded the allocation from one to at most two GPUs.`
 
 ## D11：100K checkpoint 网格
 
@@ -188,3 +193,15 @@ exclusive single-GPU serial execution`
 - 同时保留原始 25%/50%/100% milestone；
 - 已经越过且没有保存的 100K/200K 作为 `missed_before_monitor_start` 记录；
 - 当前 run 从 300K 开始按新网格保存。
+
+## D12：双卡执行拓扑
+
+用户把 GPU 上限从 1 张改为 2 张。为避免等待主实现 Proprio 结束后再启动全部任务：
+
+- GPU 2：主实现 Proprio 收尾并分析，然后启动主实现 Vision；
+- GPU 3：并行启动 r2dreamer Proprio，完成后分析并启动 r2dreamer Vision；
+- 每条 run 仍独占一张物理 GPU；
+- 同一 run 的 checkpoint monitor 直接绑定训练 PID，不因换 GPU 而重新训练；
+- 双卡只改变排队拓扑，不改变 task、seed、预算、评价 episode 数或判定阈值。
+
+`DECIDED (2026-12-01): use physical GPUs 2 and 3; two lanes, one run per GPU`

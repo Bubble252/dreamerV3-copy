@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the eight frozen DMC screen cells serially on one exclusively free GPU.
+# Run frozen DMC screen cells on one or two exclusively assigned GPUs.
 
 set -uo pipefail
 
@@ -10,7 +10,9 @@ checkpoint_root="${SCREEN_CHECKPOINT_ROOT:?set SCREEN_CHECKPOINT_ROOT}"
 r2_root="${R2DREAMER_ROOT:?set R2DREAMER_ROOT}"
 main_python="${MAIN_PYTHON:?set MAIN_PYTHON}"
 r2_python="${R2_PYTHON:?set R2_PYTHON}"
-gpu="${SCREEN_GPU:?set SCREEN_GPU to one audited free GPU}"
+gpu_a="${SCREEN_GPU:?set SCREEN_GPU to the first audited free GPU}"
+gpu_b="${SCREEN_SECONDARY_GPU:-}"
+gpu="$gpu_a"
 profile="${SCREEN_PROFILE:-full}"
 monitor_timeout_seconds="${SCREEN_MONITOR_TIMEOUT_SECONDS:-345600}"
 capture_script="$repo_root/reproduction/scripts/capture_milestone_checkpoints.py"
@@ -89,6 +91,16 @@ analyze_existing_main_cell() {
   fi
   wait_for_gpu
   analyze_cell "$cell" dreamerv3-torch "$domain" "$task"
+}
+
+wait_for_active_pids() {
+  local pid
+  for pid in ${SCREEN_ACTIVE_PIDS:-}; do
+    while kill -0 "$pid" 2>/dev/null; do
+      log "active run PID $pid is still alive"
+      sleep 60
+    done
+  done
 }
 
 run_main_cell() {
@@ -200,22 +212,60 @@ run_r2_cell() {
 
 case "$profile" in
   reduced)
-    analyze_existing_main_cell main-proprio-walker-walk-s0 dmc_proprio dmc_walker_walk || {
-      log "stopping reduced queue after invalid main-proprio analysis"
-      exit 1
-    }
-    run_main_cell main-vision-walker-walk-s0 dmc_vision dmc_walker_walk 1000000 milestones || {
-      log "stopping reduced queue after main-vision failure"
-      exit 1
-    }
-    run_r2_cell r2-proprio-walker-walk-s0 dmc_proprio dmc_walker_walk 500000 milestones || {
-      log "stopping reduced queue after r2-proprio failure"
-      exit 1
-    }
-    run_r2_cell r2-vision-walker-walk-s0 dmc_vision dmc_walker_walk 1000000 milestones || {
-      log "stopping reduced queue after r2-vision failure"
-      exit 1
-    }
+    if [[ -z "$gpu_b" ]]; then
+      analyze_existing_main_cell main-proprio-walker-walk-s0 dmc_proprio dmc_walker_walk || {
+        log "stopping reduced queue after invalid main-proprio analysis"
+        exit 1
+      }
+      run_main_cell main-vision-walker-walk-s0 dmc_vision dmc_walker_walk 1000000 milestones || {
+        log "stopping reduced queue after main-vision failure"
+        exit 1
+      }
+      run_r2_cell r2-proprio-walker-walk-s0 dmc_proprio dmc_walker_walk 500000 milestones || {
+        log "stopping reduced queue after r2-proprio failure"
+        exit 1
+      }
+      run_r2_cell r2-vision-walker-walk-s0 dmc_vision dmc_walker_walk 1000000 milestones || {
+        log "stopping reduced queue after r2-vision failure"
+        exit 1
+      }
+    else
+      (
+        gpu="$gpu_a"
+        wait_for_active_pids
+        analyze_existing_main_cell main-proprio-walker-walk-s0 dmc_proprio dmc_walker_walk || {
+          log "stopping GPU $gpu lane after invalid main-proprio analysis"
+          exit 1
+        }
+        run_main_cell main-vision-walker-walk-s0 dmc_vision dmc_walker_walk 1000000 milestones || {
+          log "stopping GPU $gpu lane after main-vision failure"
+          exit 1
+        }
+      ) &
+      lane_a_pid=$!
+
+      (
+        gpu="$gpu_b"
+        run_r2_cell r2-proprio-walker-walk-s0 dmc_proprio dmc_walker_walk 500000 milestones || {
+          log "stopping GPU $gpu lane after r2-proprio failure"
+          exit 1
+        }
+        run_r2_cell r2-vision-walker-walk-s0 dmc_vision dmc_walker_walk 1000000 milestones || {
+          log "stopping GPU $gpu lane after r2-vision failure"
+          exit 1
+        }
+      ) &
+      lane_b_pid=$!
+
+      lane_a_status=0
+      lane_b_status=0
+      wait "$lane_a_pid" || lane_a_status=$?
+      wait "$lane_b_pid" || lane_b_status=$?
+      log "two-GPU lanes exited: GPU $gpu_a=$lane_a_status GPU $gpu_b=$lane_b_status"
+      if [[ "$lane_a_status" -ne 0 || "$lane_b_status" -ne 0 ]]; then
+        exit 1
+      fi
+    fi
     ;;
   full)
     run_r2_cell r2-proprio-walker-walk-s0 dmc_proprio dmc_walker_walk 500000 milestones

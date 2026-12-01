@@ -8,13 +8,15 @@
 
 ## 0. 当前资源决定
 
-用户于 2026-12-01 指定只分配 1 张 RTX 4090。默认使用物理 GPU 2；所有后续训练串行，
-每张 GPU 同时只跑一个 run。当前主实现 Proprio Walker Walk 继续运行，不推倒重跑。
+用户于 2026-12-01 最初指定 1 张 RTX 4090，随后把上限改为最多 2 张。当前主实现
+Proprio Walker Walk 继续在物理 GPU 2 上运行，不推倒重跑；物理 GPU 3 用于 r2dreamer
+双域队列。每张 GPU 同时只跑一个训练或分析任务。
 
 按实测约 9 FPS 估算：
 
-- 当前 run 已完成约 `225K / 500K`；
-- 两个主实现 Walker screen 同时作为 reduced formal；总计约需 3.6 天；
+- 主实现 Proprio 已超过 `300K / 500K`；
+- 两个主实现 Walker screen 同时作为 reduced formal；
+- 改用双卡后，剩余找齐 4 个 screen 的预计墙钟时间约 1.8 天；
 - 这是 GPU 计算时间，不是 token 或人工操作时间；
 - 期间不依赖 8 卡并行，但任何新增 GPU 都可以让排队任务并行缩短总墙钟时间。
 
@@ -167,14 +169,16 @@ git diff --check
       `REDUCED_REPRODUCED`；
 - [x] D7：自动推送到 `github/repro/dreamerv3-dmc`，不推第三方 origin；
 - [x] D8：最终表征学习包只覆盖 Walker，不增加 Cheetah；
-- [x] D9：允许单卡连续无人值守最多 4 天；每个 run 完成后自动进入下一个；
-- [x] D10：每个 run 完成后先验证、提取全部已捕获 checkpoint 的表征并生成分析，再启动下一个；
+- [x] D9：允许连续无人值守最多 4 天；用户后来把 GPU 上限从 1 张改为 2 张；
+- [x] D10：每个 run 完成后立即验证、提取全部已捕获 checkpoint 的表征并生成分析；
+      不同 GPU 的 run 可以重叠；
 - [x] D11：每 100K 保存 checkpoint，同时保留 25%/50%/100% milestone；
+- [x] D12：GPU 2 跑主实现 Vision，GPU 3 依次跑 r2 Proprio、r2 Vision；
 - [x] formal 只跑主实现，r2dreamer 只用于 Walker implementation screen；
 - [x] formal seed 固定为 `0`；
 - [x] 保留 `500K/1M`、`envs=16`、`eval_episode_num=10` 和 action repeat 2；
 - [x] 最终状态只能标 `REDUCED_REPRODUCED` 或 `REDUCED_DATA_MISMATCH`，不能声称完整 Table 11/12；
-- [x] 只使用 1 张 4090，训练串行，不并发占用同一张卡；
+- [x] 最多使用 2 张 4090；每个 run 独占一张卡，不并发占用同一张卡；
 - [x] 当前有效的 Proprio Walker screen 继续，不从头重跑；
 - [x] 失败 run 保留，只允许同配置补缺失 cell；
 - [x] auto commit 允许，push 和 formal 长跑仍需单独确认。
