@@ -1,7 +1,7 @@
 # DMC Phase 4 Screen Progress
 
 **Updated**: 2026-12-01 19:05 +08:00<br>
-**Status**: `RUNNING / REDUCED_SCOPE`; reduced Gate 4 not reached
+**Status**: `RUNNING / REDUCED_SCOPE / SINGLE_GPU`; reduced Gate 4 not reached
 
 Scope: [reduced 1-seed matrix](../configs/dmc_reduced_matrix.json). The full 190-run
 matrix is not active under this profile.
@@ -42,9 +42,9 @@ Evaluation history:
 
 ## Resources
 
-Only physical GPU 2 is exclusively available to this reproduction. The other seven GPUs
-have active processes owned by other users. The screen queue therefore remains serial
-unless additional GPU capacity is explicitly assigned.
+The user assigned exactly one RTX 4090. Physical GPU 2 is exclusively used for this
+reproduction; all runs are serialized. At the measured rate, the complete reduced B
+scope is estimated at about 14 days of GPU time.
 
 ## DMC preflight
 

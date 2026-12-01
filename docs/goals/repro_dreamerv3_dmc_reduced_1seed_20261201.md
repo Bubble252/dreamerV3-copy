@@ -5,6 +5,18 @@
 **父 Goal**：`REPRO-DREAMERV3-DMC-P3P6`<br>
 **结果文档**：`reproduction/results/repro_dreamerv3_dmc_reduced_result_20261201.md`
 
+## 0. 当前资源决定
+
+用户于 2026-12-01 指定只分配 1 张 RTX 4090。默认使用物理 GPU 2；所有后续训练串行，
+每张 GPU 同时只跑一个 run。当前主实现 Proprio Walker Walk 继续运行，不推倒重跑。
+
+按实测约 9 FPS 估算：
+
+- 当前 run 已完成约 `225K / 500K`；
+- 剩余 3 个 Walker screen 加 12 个 formal run 约需 14 天；
+- 这是 GPU 计算时间，不是 token 或人工操作时间；
+- 期间不依赖 8 卡并行，但任何新增 GPU 都可以让排队任务并行缩短总墙钟时间。
+
 ## 1. 目标
 
 在保留 8×4090 工程链路和全部关键诊断的前提下，把计算量压到可执行范围：
@@ -135,3 +147,32 @@ git diff --check
 - 禁止 `git add -A`；
 - 不自动 push；需要推送时使用 `server` remote，禁止向 `origin` push；
 - checkpoint、TensorBoard、视频、日志和原始 `.npz` 留在服务器或 ignored `artifacts/`。
+
+## 8. 决策记录
+
+### 已定
+
+- [x] 复现范围改为 B：4 个 Walker implementation screen + 12 个 representative formal；
+- [x] formal 只跑主实现，r2dreamer 只用于 Walker implementation screen；
+- [x] formal seed 固定为 `0`；
+- [x] 保留 `500K/1M`、`envs=16`、`eval_episode_num=10` 和 action repeat 2；
+- [x] 最终状态只能标 `REDUCED_REPRODUCED` 或 `REDUCED_DATA_MISMATCH`，不能声称完整 Table 11/12；
+- [x] 只使用 1 张 4090，训练串行，不并发占用同一张卡；
+- [x] 当前有效的 Proprio Walker screen 继续，不从头重跑；
+- [x] 失败 run 保留，只允许同配置补缺失 cell；
+- [x] auto commit 允许，push 和 formal 长跑仍需单独确认。
+
+### 待用户确认
+
+- [ ] 任务数是否保持每域 6 个。若降到每域 4 个，可再省约 `3.6` 天，但只能覆盖
+      8/12 formal cells。
+- [ ] 是否接受单卡预计约 14 天连续占用。
+- [ ] 4 个 Walker screen 完成后，是否先停下来复核再启动 12-cell formal。
+
+### 建议默认项（无异议即可执行）
+
+- 保留 Walker 25%/50%/100% 三个 checkpoint；4 个 screen 共 12 个，约 2.8GB。
+- formal 每个任务只保留预算末尾 `latest.pt`，复制为 `final.pt`，约 2.8GB。
+- 训练日志、TensorBoard 和轨迹保留在远端，不进入 Git。
+- 若单卡运行超过 24 小时仍无新 metric，则标记 runtime stall，不盲重试。
+- 若同一 Gate 连续失败两次，按 Research Contract 进入 autoresearch。
