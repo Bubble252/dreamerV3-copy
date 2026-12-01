@@ -5,10 +5,20 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CHECKER_PATH = REPO_ROOT / "reproduction" / "scripts" / "check_matrix.py"
+PROBE_PATH = REPO_ROOT / "reproduction" / "scripts" / "probe_dmc_tasks.py"
 
 
 def load_checker():
     spec = importlib.util.spec_from_file_location("check_matrix", CHECKER_PATH)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def load_probe():
+    spec = importlib.util.spec_from_file_location("probe_dmc_tasks", PROBE_PATH)
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -86,3 +96,14 @@ def test_validator_rejects_duplicate_tasks():
     errors = checker.validate_configuration(matrix, targets)
 
     assert any("duplicate" in error for error in errors)
+
+
+def test_probe_maps_repository_task_names_to_mujoco_suite():
+    probe = load_probe()
+
+    assert probe.task_spec("dmc_walker_walk") == ("walker", "walk")
+    assert probe.task_spec("dmc_cup_catch") == ("ball_in_cup", "catch")
+    assert probe.task_spec("dmc_cartpole_balance_sparse") == (
+        "cartpole",
+        "balance_sparse",
+    )

@@ -1,0 +1,447 @@
+{
+  "failures": [],
+  "status": "PASS",
+  "task_count": 20,
+  "tasks": [
+    {
+      "action_finite": true,
+      "action_shape": [
+        1
+      ],
+      "image_dtype": "uint8",
+      "image_mean": 76.84114583333333,
+      "image_shape": [
+        64,
+        64,
+        3
+      ],
+      "observation_keys": [
+        "orientations",
+        "velocity"
+      ],
+      "repository_name": "dmc_acrobot_swingup",
+      "step_reward_finite": true,
+      "suite_domain": "acrobot",
+      "suite_task": "swingup"
+    },
+    {
+      "action_finite": true,
+      "action_shape": [
+        1
+      ],
+      "image_dtype": "uint8",
+      "image_mean": 77.18587239583333,
+      "image_shape": [
+        64,
+        64,
+        3
+      ],
+      "observation_keys": [
+        "position",
+        "velocity"
+      ],
+      "repository_name": "dmc_cartpole_balance",
+      "step_reward_finite": true,
+      "suite_domain": "cartpole",
+      "suite_task": "balance"
+    },
+    {
+      "action_finite": true,
+      "action_shape": [
+        1
+      ],
+      "image_dtype": "uint8",
+      "image_mean": 77.18587239583333,
+      "image_shape": [
+        64,
+        64,
+        3
+      ],
+      "observation_keys": [
+        "position",
+        "velocity"
+      ],
+      "repository_name": "dmc_cartpole_balance_sparse",
+      "step_reward_finite": true,
+      "suite_domain": "cartpole",
+      "suite_task": "balance_sparse"
+    },
+    {
+      "action_finite": true,
+      "action_shape": [
+        1
+      ],
+      "image_dtype": "uint8",
+      "image_mean": 77.50154622395833,
+      "image_shape": [
+        64,
+        64,
+        3
+      ],
+      "observation_keys": [
+        "position",
+        "velocity"
+      ],
+      "repository_name": "dmc_cartpole_swingup",
+      "step_reward_finite": true,
+      "suite_domain": "cartpole",
+      "suite_task": "swingup"
+    },
+    {
+      "action_finite": true,
+      "action_shape": [
+        1
+      ],
+      "image_dtype": "uint8",
+      "image_mean": 77.50154622395833,
+      "image_shape": [
+        64,
+        64,
+        3
+      ],
+      "observation_keys": [
+        "position",
+        "velocity"
+      ],
+      "repository_name": "dmc_cartpole_swingup_sparse",
+      "step_reward_finite": true,
+      "suite_domain": "cartpole",
+      "suite_task": "swingup_sparse"
+    },
+    {
+      "action_finite": true,
+      "action_shape": [
+        6
+      ],
+      "image_dtype": "uint8",
+      "image_mean": 78.29500325520833,
+      "image_shape": [
+        64,
+        64,
+        3
+      ],
+      "observation_keys": [
+        "position",
+        "velocity"
+      ],
+      "repository_name": "dmc_cheetah_run",
+      "step_reward_finite": true,
+      "suite_domain": "cheetah",
+      "suite_task": "run"
+    },
+    {
+      "action_finite": true,
+      "action_shape": [
+        2
+      ],
+      "image_dtype": "uint8",
+      "image_mean": 62.041259765625,
+      "image_shape": [
+        64,
+        64,
+        3
+      ],
+      "observation_keys": [
+        "position",
+        "velocity"
+      ],
+      "repository_name": "dmc_cup_catch",
+      "step_reward_finite": true,
+      "suite_domain": "ball_in_cup",
+      "suite_task": "catch"
+    },
+    {
+      "action_finite": true,
+      "action_shape": [
+        2
+      ],
+      "image_dtype": "uint8",
+      "image_mean": 66.57071940104167,
+      "image_shape": [
+        64,
+        64,
+        3
+      ],
+      "observation_keys": [
+        "position",
+        "touch",
+        "velocity"
+      ],
+      "repository_name": "dmc_finger_spin",
+      "step_reward_finite": true,
+      "suite_domain": "finger",
+      "suite_task": "spin"
+    },
+    {
+      "action_finite": true,
+      "action_shape": [
+        2
+      ],
+      "image_dtype": "uint8",
+      "image_mean": 66.94685872395833,
+      "image_shape": [
+        64,
+        64,
+        3
+      ],
+      "observation_keys": [
+        "dist_to_target",
+        "position",
+        "target_position",
+        "touch",
+        "velocity"
+      ],
+      "repository_name": "dmc_finger_turn_easy",
+      "step_reward_finite": true,
+      "suite_domain": "finger",
+      "suite_task": "turn_easy"
+    },
+    {
+      "action_finite": true,
+      "action_shape": [
+        2
+      ],
+      "image_dtype": "uint8",
+      "image_mean": 66.56315104166667,
+      "image_shape": [
+        64,
+        64,
+        3
+      ],
+      "observation_keys": [
+        "dist_to_target",
+        "position",
+        "target_position",
+        "touch",
+        "velocity"
+      ],
+      "repository_name": "dmc_finger_turn_hard",
+      "step_reward_finite": true,
+      "suite_domain": "finger",
+      "suite_task": "turn_hard"
+    },
+    {
+      "action_finite": true,
+      "action_shape": [
+        4
+      ],
+      "image_dtype": "uint8",
+      "image_mean": 78.62345377604167,
+      "image_shape": [
+        64,
+        64,
+        3
+      ],
+      "observation_keys": [
+        "position",
+        "touch",
+        "velocity"
+      ],
+      "repository_name": "dmc_hopper_hop",
+      "step_reward_finite": true,
+      "suite_domain": "hopper",
+      "suite_task": "hop"
+    },
+    {
+      "action_finite": true,
+      "action_shape": [
+        4
+      ],
+      "image_dtype": "uint8",
+      "image_mean": 78.62345377604167,
+      "image_shape": [
+        64,
+        64,
+        3
+      ],
+      "observation_keys": [
+        "position",
+        "touch",
+        "velocity"
+      ],
+      "repository_name": "dmc_hopper_stand",
+      "step_reward_finite": true,
+      "suite_domain": "hopper",
+      "suite_task": "stand"
+    },
+    {
+      "action_finite": true,
+      "action_shape": [
+        1
+      ],
+      "image_dtype": "uint8",
+      "image_mean": 74.64518229166667,
+      "image_shape": [
+        64,
+        64,
+        3
+      ],
+      "observation_keys": [
+        "orientation",
+        "velocity"
+      ],
+      "repository_name": "dmc_pendulum_swingup",
+      "step_reward_finite": true,
+      "suite_domain": "pendulum",
+      "suite_task": "swingup"
+    },
+    {
+      "action_finite": true,
+      "action_shape": [
+        12
+      ],
+      "image_dtype": "uint8",
+      "image_mean": 66.0498046875,
+      "image_shape": [
+        64,
+        64,
+        3
+      ],
+      "observation_keys": [
+        "egocentric_state",
+        "force_torque",
+        "imu",
+        "torso_upright",
+        "torso_velocity"
+      ],
+      "repository_name": "dmc_quadruped_run",
+      "step_reward_finite": true,
+      "suite_domain": "quadruped",
+      "suite_task": "run"
+    },
+    {
+      "action_finite": true,
+      "action_shape": [
+        12
+      ],
+      "image_dtype": "uint8",
+      "image_mean": 69.7578125,
+      "image_shape": [
+        64,
+        64,
+        3
+      ],
+      "observation_keys": [
+        "egocentric_state",
+        "force_torque",
+        "imu",
+        "torso_upright",
+        "torso_velocity"
+      ],
+      "repository_name": "dmc_quadruped_walk",
+      "step_reward_finite": true,
+      "suite_domain": "quadruped",
+      "suite_task": "walk"
+    },
+    {
+      "action_finite": true,
+      "action_shape": [
+        2
+      ],
+      "image_dtype": "uint8",
+      "image_mean": 96.06795247395833,
+      "image_shape": [
+        64,
+        64,
+        3
+      ],
+      "observation_keys": [
+        "position",
+        "to_target",
+        "velocity"
+      ],
+      "repository_name": "dmc_reacher_easy",
+      "step_reward_finite": true,
+      "suite_domain": "reacher",
+      "suite_task": "easy"
+    },
+    {
+      "action_finite": true,
+      "action_shape": [
+        2
+      ],
+      "image_dtype": "uint8",
+      "image_mean": 95.67586263020833,
+      "image_shape": [
+        64,
+        64,
+        3
+      ],
+      "observation_keys": [
+        "position",
+        "to_target",
+        "velocity"
+      ],
+      "repository_name": "dmc_reacher_hard",
+      "step_reward_finite": true,
+      "suite_domain": "reacher",
+      "suite_task": "hard"
+    },
+    {
+      "action_finite": true,
+      "action_shape": [
+        6
+      ],
+      "image_dtype": "uint8",
+      "image_mean": 67.71809895833333,
+      "image_shape": [
+        64,
+        64,
+        3
+      ],
+      "observation_keys": [
+        "height",
+        "orientations",
+        "velocity"
+      ],
+      "repository_name": "dmc_walker_run",
+      "step_reward_finite": true,
+      "suite_domain": "walker",
+      "suite_task": "run"
+    },
+    {
+      "action_finite": true,
+      "action_shape": [
+        6
+      ],
+      "image_dtype": "uint8",
+      "image_mean": 67.71809895833333,
+      "image_shape": [
+        64,
+        64,
+        3
+      ],
+      "observation_keys": [
+        "height",
+        "orientations",
+        "velocity"
+      ],
+      "repository_name": "dmc_walker_stand",
+      "step_reward_finite": true,
+      "suite_domain": "walker",
+      "suite_task": "stand"
+    },
+    {
+      "action_finite": true,
+      "action_shape": [
+        6
+      ],
+      "image_dtype": "uint8",
+      "image_mean": 67.71809895833333,
+      "image_shape": [
+        64,
+        64,
+        3
+      ],
+      "observation_keys": [
+        "height",
+        "orientations",
+        "velocity"
+      ],
+      "repository_name": "dmc_walker_walk",
+      "step_reward_finite": true,
+      "suite_domain": "walker",
+      "suite_task": "walk"
+    }
+  ]
+}

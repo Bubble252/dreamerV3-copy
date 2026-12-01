@@ -35,6 +35,18 @@ Only physical GPU 2 is exclusively available to this reproduction. The other sev
 have active processes owned by other users. The screen queue therefore remains serial
 unless additional GPU capacity is explicitly assigned.
 
+## DMC preflight
+
+The full frozen matrix was instantiated successfully before formal launch:
+
+- 20 unique tasks across the 18 Proprio and 20 Vision task lists;
+- all task constructors loaded;
+- all action spaces were finite;
+- all rendered observations were `64x64x3 uint8`;
+- one zero-action step completed for every task.
+
+Evidence: `reproduction/results/dmc_task_probe.json`.
+
 ## Invalid attempts
 
 - `main-proprio-walker-walk-s0-attempt1-cuda-leak`: stopped after physical GPU 0
