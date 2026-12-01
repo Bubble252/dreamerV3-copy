@@ -97,6 +97,20 @@ def test_categorical_stats_reports_code_usage_and_dead_fraction():
     assert stats["entropy"].shape == (2,)
 
 
+def test_calibration_bins_report_prediction_and_target_means():
+    analyze = load_analyze()
+
+    rows = analyze.calibration_bins(
+        np.array([0.0, 0.2, 0.8, 1.0]),
+        np.array([0.0, 0.0, 1.0, 1.0]),
+        bins=2,
+    )
+
+    assert [row["count"] for row in rows] == [2, 2]
+    assert [row["prediction_mean"] for row in rows] == [0.1, 0.9]
+    assert [row["target_mean"] for row in rows] == [0.0, 1.0]
+
+
 def test_raw_episode_array_contract_is_explicit():
     config = json.loads(CONFIG_PATH.read_text())
     arrays = config["raw_arrays"]

@@ -63,6 +63,42 @@ def discounted_returns(rewards: np.ndarray, discounts: np.ndarray, gamma: float 
     return returns
 
 
+def calibration_bins(
+    predictions: np.ndarray,
+    targets: np.ndarray,
+    bins: int = 10,
+) -> list[dict[str, float | int]]:
+    predictions = np.asarray(predictions, dtype=np.float64).reshape(-1)
+    targets = np.asarray(targets, dtype=np.float64).reshape(-1)
+    if predictions.shape != targets.shape:
+        raise ValueError("predictions and targets must have the same shape")
+    if predictions.size == 0:
+        return []
+    edges = np.quantile(predictions, np.linspace(0.0, 1.0, bins + 1))
+    edges = np.unique(edges)
+    if edges.size == 1:
+        assignment = np.zeros_like(predictions, dtype=np.int64)
+        effective_bins = 1
+    else:
+        effective_bins = edges.size - 1
+        assignment = np.clip(np.digitize(predictions, edges[1:-1]), 0, effective_bins - 1)
+    rows = []
+    for index in range(effective_bins):
+        mask = assignment == index
+        if not mask.any():
+            continue
+        rows.append(
+            {
+                "bin": index,
+                "count": int(mask.sum()),
+                "prediction_mean": float(predictions[mask].mean()),
+                "target_mean": float(targets[mask].mean()),
+                "mae": float(np.abs(predictions[mask] - targets[mask]).mean()),
+            }
+        )
+    return rows
+
+
 def load_episodes(root: Path) -> list[dict[str, Any]]:
     records = []
     for path in sorted(root.rglob("episode_*.npz")):
@@ -130,6 +166,53 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
         for row in rows:
             writer.writerow({"path": row["path"], **{key: row[key] for key in scalar_fields}})
 
+    calibration_rows = []
+    for record in records:
+        arrays = record["arrays"]
+        targets = discounted_returns(arrays["reward"], arrays["discount"])
+        calibration_rows.extend(
+            {
+                "path": str(record["path"]),
+                "quantity": "reward",
+                **row,
+            }
+            for row in calibration_bins(arrays["reward_pred"], arrays["reward"])
+        )
+        calibration_rows.extend(
+            {
+                "path": str(record["path"]),
+                "quantity": "continuation",
+                **row,
+            }
+            for row in calibration_bins(
+                arrays["continuation_pred"],
+                1.0 - arrays["is_terminal"].astype(np.float32),
+            )
+        )
+        calibration_rows.extend(
+            {
+                "path": str(record["path"]),
+                "quantity": "value",
+                **row,
+            }
+            for row in calibration_bins(arrays["value"], targets)
+        )
+    with (root / "calibration.csv").open("w", newline="") as handle:
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=[
+                "path",
+                "quantity",
+                "bin",
+                "count",
+                "prediction_mean",
+                "target_mean",
+                "mae",
+            ],
+        )
+        writer.writeheader()
+        writer.writerows(calibration_rows)
+
     features = np.concatenate([record["arrays"]["feat"] for record in records], axis=0)
     centered = features - features.mean(axis=0, keepdims=True)
     _, _, vh = np.linalg.svd(centered, full_matrices=False)
@@ -187,10 +270,12 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
     manifest = {
         "episodes": len(records),
         "metrics": scalar_fields,
+        "calibration_rows": len(calibration_rows),
         "learning_artifact": True,
         "paper_comparison": False,
         "outputs": [
             "metrics.csv",
+            "calibration.csv",
             "representation_report.md",
             "representation_report.html",
             "plots/feature_pca.png",
