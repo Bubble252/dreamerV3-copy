@@ -252,6 +252,85 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
     plt.savefig(plots / "posterior_prior_kl.png", dpi=160)
     plt.close()
 
+    plt.figure(figsize=(8, 4))
+    for index, record in enumerate(records):
+        record_arrays = record["arrays"]
+        plt.plot(
+            np.linalg.norm(record_arrays["deter"], axis=-1),
+            label=f"episode {index} deter",
+        )
+        plt.plot(
+            np.linalg.norm(record_arrays["post.stoch"], axis=-1),
+            label=f"episode {index} stoch",
+        )
+    plt.xlabel("step")
+    plt.ylabel("L2 norm")
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(plots / "latent_norms.png", dpi=160)
+    plt.close()
+
+    usage = np.mean(
+        [categorical_stats(record["arrays"]["post.logit"])["usage"] for record in records],
+        axis=0,
+    )
+    plt.figure(figsize=(8, 4))
+    plt.imshow(usage.T, aspect="auto", interpolation="nearest")
+    plt.xlabel("category")
+    plt.ylabel("code")
+    plt.colorbar(label="mean posterior probability")
+    plt.tight_layout()
+    plt.savefig(plots / "code_usage.png", dpi=160)
+    plt.close()
+
+    plt.figure(figsize=(9, 4))
+    first = records[0]["arrays"]
+    first_returns = discounted_returns(first["reward"], first["discount"])
+    plt.plot(first["reward"], label="reward")
+    plt.plot(first["reward_pred"], label="reward prediction")
+    plt.plot(first["continuation_pred"], label="continuation prediction")
+    plt.plot(first["value"], label="value")
+    plt.plot(first_returns, label="offline discounted return")
+    plt.xlabel("step")
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(plots / "prediction_curves.png", dpi=160)
+    plt.close()
+
+    plt.figure(figsize=(6, 5))
+    for quantity in ("reward", "continuation", "value"):
+        subset = [row for row in calibration_rows if row["quantity"] == quantity]
+        plt.plot(
+            [row["prediction_mean"] for row in subset],
+            [row["target_mean"] for row in subset],
+            marker="o",
+            label=quantity,
+        )
+    lower = min(
+        min(row["prediction_mean"], row["target_mean"]) for row in calibration_rows
+    )
+    upper = max(
+        max(row["prediction_mean"], row["target_mean"]) for row in calibration_rows
+    )
+    plt.plot([lower, upper], [lower, upper], linestyle="--", color="black")
+    plt.xlabel("prediction mean")
+    plt.ylabel("target mean")
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(plots / "calibration.png", dpi=160)
+    plt.close()
+
+    plt.figure(figsize=(8, 4))
+    action = first["action"]
+    for dimension in range(min(3, action.shape[-1])):
+        plt.plot(action[:, dimension], label=f"action[{dimension}]")
+    plt.xlabel("step")
+    plt.ylabel("normalized action")
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(plots / "action_curves.png", dpi=160)
+    plt.close()
+
     report = [
         "# DreamerV3 中间表征学习报告",
         "",
@@ -330,6 +409,11 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
             "index.html",
             "plots/feature_pca.png",
             "plots/posterior_prior_kl.png",
+            "plots/latent_norms.png",
+            "plots/code_usage.png",
+            "plots/prediction_curves.png",
+            "plots/calibration.png",
+            "plots/action_curves.png",
         ],
     }
     (root / "representation_manifest.json").write_text(

@@ -217,4 +217,9 @@ def test_analysis_writes_learning_package_deliverables(tmp_path):
     assert (tmp_path / "representation_report.md").is_file()
     assert (tmp_path / "representation_report.html").is_file()
     assert (tmp_path / "index.html").is_file()
+    assert (tmp_path / "plots" / "latent_norms.png").is_file()
+    assert (tmp_path / "plots" / "code_usage.png").is_file()
+    assert (tmp_path / "plots" / "prediction_curves.png").is_file()
+    assert (tmp_path / "plots" / "calibration.png").is_file()
+    assert (tmp_path / "plots" / "action_curves.png").is_file()
     assert manifest["paper_comparison"] is False
