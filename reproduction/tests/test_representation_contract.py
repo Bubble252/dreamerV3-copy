@@ -197,6 +197,9 @@ def test_analysis_writes_learning_package_deliverables(tmp_path):
         "is_first": np.array([True] + [False] * (steps - 1)),
         "is_last": np.array([False] * (steps - 1) + [True]),
         "is_terminal": np.zeros(steps, dtype=bool),
+        "action_sensitivity_feature": np.zeros((steps, 3, 2), dtype=np.float32),
+        "action_sensitivity_reward": np.zeros((steps, 3, 2), dtype=np.float32),
+        "action_sensitivity_value": np.zeros((steps, 3, 2), dtype=np.float32),
     }
     record = {
         "path": tmp_path / "episode_00.npz",
@@ -222,4 +225,5 @@ def test_analysis_writes_learning_package_deliverables(tmp_path):
     assert (tmp_path / "plots" / "prediction_curves.png").is_file()
     assert (tmp_path / "plots" / "calibration.png").is_file()
     assert (tmp_path / "plots" / "action_curves.png").is_file()
+    assert (tmp_path / "plots" / "action_sensitivity.png").is_file()
     assert manifest["paper_comparison"] is False

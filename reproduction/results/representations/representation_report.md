@@ -35,18 +35,21 @@
 
 | 指标 | 数值 |
 |---|---:|
-| effective rank | 317.972 |
-| stable rank | 5.117 |
-| posterior entropy mean | 0.766 |
-| prior entropy mean | 0.984 |
+| effective rank | 317.985 |
+| stable rank | 5.102 |
+| posterior entropy mean | 0.760 |
+| prior entropy mean | 0.980 |
 | dead code fraction | 0.836 |
-| posterior-prior KL mean | 23.158 |
-| deter norm mean | 6.145 |
+| posterior-prior KL mean | 22.671 |
+| deter norm mean | 6.168 |
 | stoch norm mean | 5.657 |
-| action saturation | 0.421 |
-| action smoothness | 2.137 |
-| reward prediction MAE | 0.178 |
-| value/offline-discount-return MAE | 26.531 |
+| action saturation | 0.394 |
+| action smoothness | 2.190 |
+| action-sensitivity feature mean | 5.663 |
+| action-sensitivity abs reward mean | 0.047 |
+| action-sensitivity abs value mean | 0.083 |
+| reward prediction MAE | 0.200 |
+| value/offline-discount-return MAE | 31.738 |
 
 这些数值只描述该 smoke model，不能解释为 DreamerV3 的训练结论。PCA 邻接也不代表
 因果或语义等价。
@@ -70,14 +73,14 @@
 
 ## 6. 产物
 
-- 原始数组：`artifacts/representations/20261130-smoke-main-walker-walk-s0/3000/episode_00.npz`
+- 原始数组：`artifacts/representations/20261130-smoke-main-walker-walk-s0/3000-sensitivity-full1/episode_00.npz`
 - 数组契约：`reproduction/results/representations/representation_manifest.json`
 - PCA：`artifacts/representations/20261130-smoke-main-walker-walk-s0/3000/plots/feature_pca.png`
 - KL：`artifacts/representations/20261130-smoke-main-walker-walk-s0/3000/plots/posterior_prior_kl.png`
 
 ## 7. r2dreamer 接口检查
 
-r2dreamer smoke checkpoint 也已通过 3-step 提取和分析，但其默认 12M 配置的内部宽度
+r2dreamer smoke checkpoint 也已通过 500-step 提取和分析，但其默认 12M 配置的内部宽度
 与主实现不同：
 
 | 数组 | 主实现 | r2dreamer smoke |
@@ -94,13 +97,16 @@ r2dreamer smoke checkpoint 也已通过 3-step 提取和分析，但其默认 12
 
 | 指标 | 主实现 | r2dreamer |
 |---|---:|---:|
-| effective rank | 317.972 | 389.861 |
-| stable rank | 5.117 | 1.723 |
-| dead code fraction | 0.836 | 0.689 |
-| posterior-prior KL mean | 23.158 | 6.392 |
-| action saturation | 0.421 | 0.000 |
-| reward prediction MAE | 0.178 | 0.029 |
-| value/return MAE | 26.531 | 9.390 |
+| effective rank | 317.985 | 389.920 |
+| stable rank | 5.102 | 1.731 |
+| dead code fraction | 0.836 | 0.686 |
+| posterior-prior KL mean | 22.671 | 6.435 |
+| action saturation | 0.394 | 0.000 |
+| action-sensitivity feature mean | 5.663 | 7.625 |
+| action-sensitivity abs reward mean | 0.047 | 0.0003 |
+| action-sensitivity abs value mean | 0.083 | 0.0004 |
+| reward prediction MAE | 0.200 | 0.030 |
+| value/return MAE | 31.738 | 9.282 |
 
 两边的 checkpoint 都来自约 1K–3K 步 smoke，不能用于判定实现优劣。该表只证明同一套
 离线提取契约能区分不同实现的内部状态、code 使用和策略饱和行为。

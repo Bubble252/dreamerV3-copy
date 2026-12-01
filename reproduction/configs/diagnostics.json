@@ -33,7 +33,10 @@
     "value": {"shape": ["T"], "dtype": "float32"},
     "is_first": {"shape": ["T"], "dtype": "bool"},
     "is_last": {"shape": ["T"], "dtype": "bool"},
-    "is_terminal": {"shape": ["T"], "dtype": "bool"}
+    "is_terminal": {"shape": ["T"], "dtype": "bool"},
+    "action_sensitivity_feature": {"shape": ["T", "A", 2], "dtype": "float32"},
+    "action_sensitivity_reward": {"shape": ["T", "A", 2], "dtype": "float32"},
+    "action_sensitivity_value": {"shape": ["T", "A", 2], "dtype": "float32"}
   },
   "implementation_variants": {
     "dreamerv3-torch": {

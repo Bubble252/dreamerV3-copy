@@ -142,6 +142,56 @@ def build_agent(checkpoint_path: Path, domain: str, task: str, seed: int, device
     return agent, env, config
 
 
+def repeat_state(state: dict, repeats: int):
+    return {
+        key: value.repeat(repeats, *([1] * (value.ndim - 1)))
+        for key, value in state.items()
+    }
+
+
+def action_sensitivity(
+    agent,
+    post: dict,
+    action,
+    deltas: list[float],
+):
+    import torch
+
+    base_action = action.clamp(-1.0, 1.0)
+    base_state = agent._wm.dynamics.img_step(post, base_action)
+    base_feat = agent._wm.dynamics.get_feat(base_state)
+    base_reward = agent._wm.heads["reward"](base_feat).mode()
+    base_value = agent._task_behavior.value(base_feat).mode()
+
+    action_dim = base_action.shape[-1]
+    perturbed = []
+    for dimension in range(action_dim):
+        for delta in deltas:
+            candidate = base_action.clone()
+            candidate[:, dimension] = torch.clamp(
+                candidate[:, dimension] + float(delta), -1.0, 1.0
+            )
+            perturbed.append(candidate)
+    perturbed = torch.cat(perturbed, dim=0)
+    state = repeat_state(post, len(perturbed))
+    next_state = agent._wm.dynamics.img_step(state, perturbed)
+    feat = agent._wm.dynamics.get_feat(next_state)
+    reward = agent._wm.heads["reward"](feat).mode()
+    value = agent._task_behavior.value(feat).mode()
+    shape = (action_dim, len(deltas))
+    return {
+        "action_sensitivity_feature": np.linalg.norm(
+            to_numpy(feat) - to_numpy(base_feat), axis=-1
+        ).reshape(shape),
+        "action_sensitivity_reward": (
+            to_numpy(reward) - to_numpy(base_reward)
+        ).reshape(shape),
+        "action_sensitivity_value": (
+            to_numpy(value) - to_numpy(base_value)
+        ).reshape(shape),
+    }
+
+
 def extract_episode(
     agent,
     env,
@@ -172,6 +222,9 @@ def extract_episode(
             "is_first",
             "is_last",
             "is_terminal",
+            "action_sensitivity_feature",
+            "action_sensitivity_reward",
+            "action_sensitivity_value",
         ]
     )
     obs = env.reset()
@@ -236,6 +289,17 @@ def extract_episode(
                     "is_last": bool(done),
                     "is_terminal": bool(obs.get("is_terminal", False)),
                 }
+            )
+            arrays.update(
+                action_sensitivity(
+                    agent,
+                    post,
+                    action,
+                    [
+                        -0.5,
+                        0.5,
+                    ],
+                )
             )
             arrays = {
                 name: prepare_array(name, value) for name, value in arrays.items()

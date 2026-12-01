@@ -31,6 +31,9 @@ ARRAY_NAMES = [
     "is_first",
     "is_last",
     "is_terminal",
+    "action_sensitivity_feature",
+    "action_sensitivity_reward",
+    "action_sensitivity_value",
 ]
 
 
@@ -118,6 +121,47 @@ def build_agent(
     return agent, config
 
 
+def action_sensitivity(agent, post_stoch, post_deter, action, deltas: list[float]):
+    import torch
+
+    base_action = action.clamp(-1.0, 1.0)
+    base_stoch, base_deter = agent._frozen_rssm.img_step(
+        post_stoch, post_deter, base_action
+    )
+    base_feat = agent._frozen_rssm.get_feat(base_stoch, base_deter)
+    base_reward = agent._frozen_reward(base_feat).mode()
+    base_value = agent._frozen_value(base_feat).mode()
+
+    action_dim = base_action.shape[-1]
+    perturbed = []
+    for dimension in range(action_dim):
+        for delta in deltas:
+            candidate = base_action.clone()
+            candidate[:, dimension] = torch.clamp(
+                candidate[:, dimension] + float(delta), -1.0, 1.0
+            )
+            perturbed.append(candidate)
+    perturbed = torch.cat(perturbed, dim=0)
+    stoch = post_stoch.repeat(len(perturbed), 1, 1)
+    deter = post_deter.repeat(len(perturbed), 1)
+    next_stoch, next_deter = agent._frozen_rssm.img_step(stoch, deter, perturbed)
+    feat = agent._frozen_rssm.get_feat(next_stoch, next_deter)
+    reward = agent._frozen_reward(feat).mode()
+    value = agent._frozen_value(feat).mode()
+    shape = (action_dim, len(deltas))
+    return {
+        "action_sensitivity_feature": np.linalg.norm(
+            to_numpy(feat) - to_numpy(base_feat), axis=-1
+        ).reshape(shape),
+        "action_sensitivity_reward": (
+            to_numpy(reward) - to_numpy(base_reward)
+        ).reshape(shape),
+        "action_sensitivity_value": (
+            to_numpy(value) - to_numpy(base_value)
+        ).reshape(shape),
+    }
+
+
 def extract_episode(
     agent,
     config,
@@ -190,6 +234,15 @@ def extract_episode(
                 "is_last": bool(done),
                 "is_terminal": bool(obs.get("is_terminal", False)),
             }
+            current.update(
+                action_sensitivity(
+                    agent,
+                    post_stoch,
+                    post_deter,
+                    action,
+                    [-0.5, 0.5],
+                )
+            )
         for name, value in current.items():
             arrays[name].append(prepare_array(name, value))
         from tensordict import TensorDict

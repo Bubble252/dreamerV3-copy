@@ -136,6 +136,15 @@ def episode_metrics(record: dict[str, Any]) -> dict[str, Any]:
         "action_smoothness": float(
             np.linalg.norm(np.diff(arrays["action"], axis=0), axis=-1).mean()
         ),
+        "action_sensitivity_feature_mean": float(
+            arrays["action_sensitivity_feature"].mean()
+        ),
+        "action_sensitivity_reward_abs_mean": float(
+            np.abs(arrays["action_sensitivity_reward"]).mean()
+        ),
+        "action_sensitivity_value_abs_mean": float(
+            np.abs(arrays["action_sensitivity_value"]).mean()
+        ),
         "reward_mae": float(np.abs(arrays["reward_pred"] - arrays["reward"]).mean()),
         "value_mae": float(np.abs(arrays["value"] - returns).mean()),
         "value_correlation": float(
@@ -331,6 +340,28 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
     plt.savefig(plots / "action_curves.png", dpi=160)
     plt.close()
 
+    sensitivity = {
+        key: np.mean(
+            [record["arrays"][key].mean(axis=0) for record in records], axis=0
+        )
+        for key in (
+            "action_sensitivity_feature",
+            "action_sensitivity_reward",
+            "action_sensitivity_value",
+        )
+    }
+    fig, axes = plt.subplots(1, 3, figsize=(12, 3.5))
+    for axis, (name, values) in zip(axes, sensitivity.items()):
+        image = axis.imshow(values, aspect="auto", interpolation="nearest")
+        axis.set_title(name.removeprefix("action_sensitivity_"))
+        axis.set_xlabel("delta")
+        axis.set_ylabel("action dimension")
+        axis.set_xticks(range(values.shape[1]), ["-0.5", "+0.5"])
+        fig.colorbar(image, ax=axis)
+    fig.tight_layout()
+    fig.savefig(plots / "action_sensitivity.png", dpi=160)
+    plt.close(fig)
+
     report = [
         "# DreamerV3 中间表征学习报告",
         "",
@@ -414,6 +445,7 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
             "plots/prediction_curves.png",
             "plots/calibration.png",
             "plots/action_curves.png",
+            "plots/action_sensitivity.png",
         ],
     }
     (root / "representation_manifest.json").write_text(
