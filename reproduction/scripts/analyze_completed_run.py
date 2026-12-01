@@ -29,6 +29,19 @@ def checkpoint_paths(checkpoint_dir: Path, domain: str) -> list[Path]:
     ]
 
 
+def captured_checkpoint_paths(checkpoint_dir: Path) -> list[Path]:
+    paths = []
+    for path in checkpoint_dir.glob("step_*.pt"):
+        if path.stat().st_size <= 0:
+            continue
+        try:
+            int(path.stem.removeprefix("step_"))
+        except ValueError:
+            continue
+        paths.append(path)
+    return sorted(paths, key=lambda path: int(path.stem.removeprefix("step_")))
+
+
 def run_logged(
     command: list[str],
     *,
@@ -88,10 +101,13 @@ def main() -> int:
     args = parser.parse_args()
 
     steps = 500_000 if args.domain == "dmc_proprio" else 1_000_000
-    checkpoints = checkpoint_paths(args.checkpoint_dir, args.domain)
-    missing = [str(path) for path in checkpoints if not path.is_file()]
+    required_checkpoints = checkpoint_paths(args.checkpoint_dir, args.domain)
+    checkpoints = captured_checkpoint_paths(args.checkpoint_dir)
+    missing = [str(path) for path in required_checkpoints if not path.is_file()]
     if missing:
         raise FileNotFoundError(f"missing checkpoints: {missing}")
+    if not checkpoints:
+        raise FileNotFoundError(f"no captured checkpoints in {args.checkpoint_dir}")
 
     validate = load_validate()
     validation = validate.validate_run(
@@ -209,7 +225,9 @@ def main() -> int:
         "status": "PASS",
         "validation": validation,
         "representation_root": str(representation_root),
-        "checkpoint_steps": checkpoint_steps(args.domain),
+        "checkpoint_steps": [
+            int(path.stem.removeprefix("step_")) for path in checkpoints
+        ],
         "episodes_per_checkpoint": args.episodes,
     }
     (args.run_dir / "post_run_analysis.json").write_text(

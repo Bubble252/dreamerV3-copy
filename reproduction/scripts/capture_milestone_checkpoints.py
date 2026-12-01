@@ -23,8 +23,16 @@ def milestones(domain: str) -> list[int]:
     return list(MILESTONES[domain])
 
 
+def checkpoint_targets(domain: str, interval_steps: int = 0) -> list[int]:
+    targets = set(milestones(domain))
+    if interval_steps > 0:
+        final_step = max(targets)
+        targets.update(range(interval_steps, final_step + 1, interval_steps))
+    return sorted(targets)
+
+
 def should_copy(step: int, expected_steps: list[int], tolerance: int = 0) -> bool:
-    return any(target - tolerance <= step <= target + tolerance for target in expected_steps)
+    return any(step >= target - tolerance for target in expected_steps)
 
 
 def checkpoint_name(step: int) -> str:
@@ -95,17 +103,42 @@ def monitor(
     timeout_seconds: int,
     tolerance_steps: int,
     watch_pid: int | None,
+    interval_steps: int,
 ) -> dict[str, Any]:
     metrics_path = run_dir / "metrics.jsonl"
     checkpoint_path = run_dir / "latest.pt"
     output_root.mkdir(parents=True, exist_ok=True)
-    requested = milestones(domain)
-    pending = list(requested)
+    requested = checkpoint_targets(domain, interval_steps)
+    initial_observed = max(read_metric_steps(metrics_path), default=0)
+    pending = []
+    existing = []
+    missed = []
+    for target in requested:
+        destination = output_root / checkpoint_name(target)
+        if destination.is_file() and destination.stat().st_size > 0:
+            existing.append(
+                {
+                    "path": str(destination),
+                    "requested_step": target,
+                    "sha256": sha256(destination),
+                }
+            )
+        elif initial_observed > target + tolerance_steps:
+            missed.append(
+                {
+                    "requested_step": target,
+                    "observed_step_at_monitor_start": initial_observed,
+                }
+            )
+        else:
+            pending.append(target)
     state: dict[str, Any] = {
         "domain": domain,
         "run_dir": str(run_dir),
         "requested_milestones": requested,
         "captured": [],
+        "existing": existing,
+        "missed_before_monitor_start": missed,
         "status": "RUNNING",
     }
     deadline = time.monotonic() + timeout_seconds
@@ -152,6 +185,7 @@ def main() -> int:
     parser.add_argument("--timeout-seconds", type=int, default=28_800)
     parser.add_argument("--tolerance-steps", type=int, default=0)
     parser.add_argument("--watch-pid", type=int)
+    parser.add_argument("--interval-steps", type=int, default=0)
     args = parser.parse_args()
 
     state = monitor(
@@ -162,6 +196,7 @@ def main() -> int:
         args.timeout_seconds,
         args.tolerance_steps,
         args.watch_pid,
+        args.interval_steps,
     )
     print(json.dumps(state, indent=2, sort_keys=True))
     return 0 if state["status"] == "COMPLETE" else 1

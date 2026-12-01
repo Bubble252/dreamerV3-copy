@@ -32,3 +32,20 @@ def test_checkpoint_paths_are_explicit():
         Path("/tmp/checkpoints/step_250000.pt"),
         Path("/tmp/checkpoints/step_500000.pt"),
     ]
+
+
+def test_captured_checkpoint_paths_include_hundred_k_grid(tmp_path):
+    module = load_module()
+    for step in (100_000, 125_000, 200_000, 250_000, 300_000):
+        (tmp_path / f"step_{step}.pt").write_bytes(b"checkpoint")
+    (tmp_path / "latest.pt").write_bytes(b"latest")
+
+    paths = module.captured_checkpoint_paths(tmp_path)
+
+    assert [path.name for path in paths] == [
+        "step_100000.pt",
+        "step_125000.pt",
+        "step_200000.pt",
+        "step_250000.pt",
+        "step_300000.pt",
+    ]

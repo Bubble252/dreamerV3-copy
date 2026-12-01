@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-01<br>
 **Parent**: `repro_dreamerv3_dmc_reduced_1seed_20261201.md`<br>
-**Status**: `D1_DECIDED / D2_DECIDED / D3_DECIDED / D4_DECIDED / D5_DECIDED / D6_DECIDED / D7_DECIDED / D8_DECIDED / D9_DECIDED / D10_DECIDED`
+**Status**: `D1_DECIDED / D2_DECIDED / D3_DECIDED / D4_DECIDED / D5_DECIDED / D6_DECIDED / D7_DECIDED / D8_DECIDED / D9_DECIDED / D10_DECIDED / D11_DECIDED`
 
 本文件逐项记录会影响实验范围、结论强度、运行时间或数据保留的决定。每次只讨论一项；
 用户确认后再把该项从 `PENDING` 改为 `DECIDED`，并同步到主 Goal 文档。
@@ -33,6 +33,7 @@
 | D8 | 最终学习包范围 | 仅 Walker main/r2 双域 | `DECIDED` |
 | D9 | 单卡连续运行窗口 | 最多 4 天，自动继续 | `DECIDED` |
 | D10 | 每个 run 后先分析再下一个 | 完成验证、提取和分析后继续 | `DECIDED` |
+| D11 | checkpoint 保存间隔 | 每 100K 一次，并保留 25%/50%/100% milestone | `DECIDED` |
 
 ## D1：任务覆盖
 
@@ -173,8 +174,17 @@ exclusive single-GPU serial execution`
 每个 Walker run 结束后、下一个 run 启动前：
 
 1. 验证 run 完整性、有限指标、10 个评价 episode 和三个 milestone；
-2. 对 25%/50%/100% checkpoints 各跑固定 10 个评价 episode；
+2. 对所有已捕获的 100K/milestone checkpoints 各跑固定 10 个评价 episode；
 3. 提取 posterior、prior、deter、stoch、feat、action、reward、value；
 4. Vision 额外提取图像、重建和 open-loop；
 5. 生成该 run 的指标、图、manifest 和中文报告；
 6. 硬错误停止队列；表征现象异常但数据完整时记录并继续。
+
+## D11：100K checkpoint 网格
+
+`DECIDED (2026-12-01): checkpoint every 100000 environment steps`
+
+- 新增 `100K, 200K, ..., 预算末尾` 常规 checkpoint；
+- 同时保留原始 25%/50%/100% milestone；
+- 已经越过且没有保存的 100K/200K 作为 `missed_before_monitor_start` 记录；
+- 当前 run 从 300K 开始按新网格保存。

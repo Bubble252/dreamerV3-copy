@@ -123,6 +123,7 @@ run_main_cell() {
       --output-root "$checkpoint_dir" \
       --timeout-seconds "$monitor_timeout_seconds" \
       --tolerance-steps 512 \
+      --interval-steps 100000 \
       --watch-pid "$train_pid" \
       > "$run_dir/checkpoint_monitor.log" 2>&1 &
     monitor_pid=$!
@@ -176,6 +177,7 @@ run_r2_cell() {
       --output-root "$checkpoint_dir" \
       --timeout-seconds "$monitor_timeout_seconds" \
       --tolerance-steps 128 \
+      --interval-steps 100000 \
       --watch-pid "$train_pid" \
       > "$run_dir/checkpoint_monitor.log" 2>&1 &
     monitor_pid=$!

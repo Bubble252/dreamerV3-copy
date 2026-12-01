@@ -45,10 +45,11 @@
   "post_run_analysis": {
     "enabled": true,
     "episodes": 10,
-    "checkpoint_policy": "ALL_MILESTONES",
+    "checkpoint_policy": "ALL_CAPTURED_CHECKPOINTS",
     "hard_invalid_stops_queue": true,
     "soft_learning_findings_continue": true
   },
+  "checkpoint_interval_steps": 100000,
   "domains": {
     "dmc_proprio": {
       "steps": 500000,

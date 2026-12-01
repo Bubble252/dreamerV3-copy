@@ -55,6 +55,29 @@ def test_checkpoint_milestones_match_domain():
     assert capture.milestones("dmc_vision") == [250_000, 500_000, 1_000_000]
 
 
+def test_checkpoint_targets_include_hundred_k_grid():
+    capture = load_capture()
+
+    assert capture.checkpoint_targets(
+        "dmc_proprio", interval_steps=100_000
+    ) == [100_000, 125_000, 200_000, 250_000, 300_000, 400_000, 500_000]
+    assert capture.checkpoint_targets(
+        "dmc_vision", interval_steps=100_000
+    ) == [
+        100_000,
+        200_000,
+        250_000,
+        300_000,
+        400_000,
+        500_000,
+        600_000,
+        700_000,
+        800_000,
+        900_000,
+        1_000_000,
+    ]
+
+
 def test_checkpoint_capture_only_accepts_milestones():
     capture = load_capture()
 
@@ -67,6 +90,7 @@ def test_checkpoint_capture_allows_step_quantization_tolerance():
 
     assert capture.should_copy(124_928, [125_000], tolerance=128) is True
     assert capture.should_copy(124_999, [125_000], tolerance=0) is False
+    assert capture.should_copy(254_984, [250_000], tolerance=128) is True
 
 
 def test_checkpoint_monitor_can_detect_live_process():
