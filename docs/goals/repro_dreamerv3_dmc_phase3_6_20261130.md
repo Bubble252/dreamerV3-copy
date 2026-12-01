@@ -23,6 +23,12 @@ legacy: false
 > 只允许 1-seed screen。启动 190 个 formal run 前必须向用户报告 screen 和预计资源，
 > 并获得明确启动批准。
 
+> **Scope change（2026-12-01）：** 用户选择 reduced B，不再执行 190-run full formal。
+> 当前有效执行计划为
+> [`repro_dreamerv3_dmc_reduced_1seed_20261201.md`](repro_dreamerv3_dmc_reduced_1seed_20261201.md)。
+> 本文件保留为完整矩阵来源和工程契约；4 个 Walker screen 后的 12-run seed-0 矩阵
+> 仍需新的 formal 启动批准。
+
 **Goal:** 从已通过的 Phase 2 smoke 继续，完成固定 `r2dreamer` 对照、8×4090
 screen、DMC Proprio 18×5 与 DMC Vision 20×5 formal，并生成与论文 Table 11/12
 可追溯的复现报告；同时对代表性任务采集 25%/50%/100% checkpoint 的中间表征，

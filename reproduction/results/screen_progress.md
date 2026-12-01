@@ -1,7 +1,10 @@
 # DMC Phase 4 Screen Progress
 
 **Updated**: 2026-12-01 13:33 +08:00<br>
-**Status**: `RUNNING`; Gate 4 not reached
+**Status**: `RUNNING / REDUCED_SCOPE`; reduced Gate 4 not reached
+
+Scope: [reduced 1-seed matrix](../configs/dmc_reduced_matrix.json). The full 190-run
+matrix is not active under this profile.
 
 ## Main implementation: Proprio Walker Walk
 
@@ -13,8 +16,8 @@
 | `configs.yaml` SHA-256 | `6ddfa13ed0f0329a7dd079a01c80ac5eca3cca2238ee01c5f6b2bf3b13762779` |
 | physical GPU | 2 |
 | process | alive |
-| latest observed step | `35,016 / 500,000` |
-| latest complete eval | step `34,984`, return `391.32569274902346`, 10 episodes |
+| latest observed step | `55,016 / 500,000` |
+| latest complete eval | step `54,984`, return `459.6328948974609`, 10 episodes |
 | latest training episodes | 16-env batch at step `31,976`, finite |
 | milestones captured | none yet |
 | monitor | alive; exits when trainer exits |
@@ -28,6 +31,7 @@ Evaluation history:
 | 14,984 | 158.0833 | 500 | 10 |
 | 25,000 | 338.2229 | 500 | 10 |
 | 34,984 | 391.3257 | 500 | 10 |
+| 54,984 | 459.6329 | 500 | 10 |
 
 ## Resources
 
@@ -58,5 +62,6 @@ Evidence: `reproduction/results/dmc_task_probe.json`.
 
 1. Capture `125K`, `250K`, and `500K` checkpoints when reached.
 2. Validate the completed Walker run and add its YAML manifest.
-3. Continue queued r2/Cheetah/Vision screen cells after GPU 2 is released.
-4. Stop at Gate 4 to report 8-run coverage and formal GPU-hour estimate.
+3. Continue the remaining three Walker screens after GPU 2 is released.
+4. Run 6 Proprio + 6 Vision representative tasks with seed 0.
+5. Stop at reduced Gate 4 to report coverage and seed-0 results.

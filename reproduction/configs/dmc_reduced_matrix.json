@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "profile": "REDUCED_1SEED",
+  "source_matrix": "reproduction/configs/dmc_dual_domain_matrix.json",
+  "source_paper_targets": "reproduction/configs/dmc_paper_targets.json",
+  "seeds": [0],
+  "envs": 16,
+  "eval_episode_num": 10,
+  "domains": {
+    "dmc_proprio": {
+      "steps": 500000,
+      "action_repeat": 2,
+      "tasks": [
+        "dmc_acrobot_swingup",
+        "dmc_cup_catch",
+        "dmc_cheetah_run",
+        "dmc_finger_spin",
+        "dmc_hopper_hop",
+        "dmc_walker_walk"
+      ]
+    },
+    "dmc_vision": {
+      "steps": 1000000,
+      "action_repeat": 2,
+      "tasks": [
+        "dmc_acrobot_swingup",
+        "dmc_cup_catch",
+        "dmc_cheetah_run",
+        "dmc_hopper_hop",
+        "dmc_quadruped_run",
+        "dmc_walker_walk"
+      ]
+    }
+  },
+  "screen_cells": [
+    {
+      "cell_id": "main-proprio-walker-walk-s0",
+      "implementation": "dreamerv3-torch",
+      "domain": "dmc_proprio",
+      "task": "dmc_walker_walk"
+    },
+    {
+      "cell_id": "main-vision-walker-walk-s0",
+      "implementation": "dreamerv3-torch",
+      "domain": "dmc_vision",
+      "task": "dmc_walker_walk"
+    },
+    {
+      "cell_id": "r2-proprio-walker-walk-s0",
+      "implementation": "r2dreamer",
+      "domain": "dmc_proprio",
+      "task": "dmc_walker_walk"
+    },
+    {
+      "cell_id": "r2-vision-walker-walk-s0",
+      "implementation": "r2dreamer",
+      "domain": "dmc_vision",
+      "task": "dmc_walker_walk"
+    }
+  ],
+  "statuses": [
+    "REDUCED_REPRODUCED",
+    "REDUCED_DATA_MISMATCH",
+    "INVALID_INCOMPLETE_EVAL",
+    "FAILED_RUNTIME"
+  ]
+}

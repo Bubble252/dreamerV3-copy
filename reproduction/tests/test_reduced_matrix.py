@@ -1,0 +1,49 @@
+import json
+from pathlib import Path
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+REDUCED_PATH = REPO_ROOT / "reproduction" / "configs" / "dmc_reduced_matrix.json"
+TARGETS_PATH = REPO_ROOT / "reproduction" / "configs" / "dmc_paper_targets.json"
+
+
+def load_json(path: Path) -> dict:
+    return json.loads(path.read_text())
+
+
+def test_reduced_profile_has_twelve_formal_cells():
+    matrix = load_json(REDUCED_PATH)
+
+    assert matrix["profile"] == "REDUCED_1SEED"
+    assert matrix["seeds"] == [0]
+    assert matrix["envs"] == 16
+    assert matrix["eval_episode_num"] == 10
+    assert len(matrix["domains"]["dmc_proprio"]["tasks"]) == 6
+    assert len(matrix["domains"]["dmc_vision"]["tasks"]) == 6
+    assert (
+        len(matrix["domains"]["dmc_proprio"]["tasks"])
+        + len(matrix["domains"]["dmc_vision"]["tasks"])
+    ) * len(matrix["seeds"]) == 12
+
+
+def test_reduced_tasks_exist_in_frozen_paper_targets():
+    matrix = load_json(REDUCED_PATH)
+    targets = load_json(TARGETS_PATH)["domains"]
+
+    for domain in ("dmc_proprio", "dmc_vision"):
+        assert set(matrix["domains"][domain]["tasks"]).issubset(
+            set(targets[domain]["tasks"])
+        )
+
+
+def test_reduced_screen_keeps_only_four_walker_cells():
+    matrix = load_json(REDUCED_PATH)
+    cells = matrix["screen_cells"]
+
+    assert len(cells) == 4
+    assert {cell["task"] for cell in cells} == {"dmc_walker_walk"}
+    assert {cell["implementation"] for cell in cells} == {
+        "dreamerv3-torch",
+        "r2dreamer",
+    }
+    assert {cell["domain"] for cell in cells} == {"dmc_proprio", "dmc_vision"}

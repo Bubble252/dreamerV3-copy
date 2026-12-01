@@ -1,7 +1,7 @@
 # Phase 4 Resource Blocker
 
 **Date**: 2026-12-01<br>
-**Status**: `BLOCKED_ON_EXTERNAL_GPU_CAPACITY`
+**Status**: `RESOLVED_SCOPE_CHANGED_TO_REDUCED_1SEED`
 
 ## Current evidence
 
@@ -15,13 +15,22 @@
 
 ## Capacity estimate
 
-At the current rate:
+The user selected the reduced 1-seed profile after reviewing these full-matrix costs:
 
 - one 500K Proprio run: about `14.2` GPU-hours;
 - one 1M Vision run: about `28.5` GPU-hours;
 - remaining eight-cell screen: about `171` GPU-hours, or about `7.1` days serially;
 - formal 90 Proprio + 100 Vision runs: about `4,127` GPU-hours;
 - formal wall time with all eight GPUs: about `21.5` days, before failures/retries.
+
+Reduced profile estimate:
+
+- 4 Walker screens: about `85.7` GPU-hours;
+- 12 representative formal runs: about `257` GPU-hours;
+- reduced total: about `343` GPU-hours;
+- with 4 GPUs: about `3.6` days;
+- with 8 GPUs: about `1.8` days;
+- with only GPU 2: about `14.3` days.
 
 These estimates are engineering estimates, not paper results.
 
@@ -31,15 +40,13 @@ The project contract forbids using GPUs that are obviously occupied by other use
 Only GPU 2 is exclusively free. Adding more screen runs on occupied GPUs would violate
 that rule and risk other users' jobs.
 
-Formal launch also requires explicit user approval after the Gate 4 report. That report
-cannot be completed without the remaining seven screen runs.
+The user resolved the scope blocker by choosing the reduced matrix. Formal launch still
+requires explicit approval after the reduced Gate 4 report.
 
 ## Safe continuation if capacity becomes available
 
-1. Assign one exclusive GPU per remaining screen run.
-2. Start from the latest committed harness.
-3. Preserve all existing run and checkpoint directories.
-4. Validate all eight cells and report the Gate 4 resource estimate.
-5. Request separate approval before the 190-run formal matrix.
+1. Finish the remaining three Walker screens.
+2. Validate all four Walker cells.
+3. Request approval for 12 representative seed-0 formal runs.
 
 GPU 2 continues running the current attempt while this blocker is awaiting user input.

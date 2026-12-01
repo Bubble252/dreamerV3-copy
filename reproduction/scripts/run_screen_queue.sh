@@ -11,6 +11,7 @@ r2_root="${R2DREAMER_ROOT:?set R2DREAMER_ROOT}"
 main_python="${MAIN_PYTHON:?set MAIN_PYTHON}"
 r2_python="${R2_PYTHON:?set R2_PYTHON}"
 gpu="${SCREEN_GPU:?set SCREEN_GPU to one audited free GPU}"
+profile="${SCREEN_PROFILE:-full}"
 capture_script="$repo_root/reproduction/scripts/capture_milestone_checkpoints.py"
 
 mkdir -p "$run_root" "$checkpoint_root"
@@ -149,11 +150,25 @@ run_r2_cell() {
   log "$cell exited with status $status"
 }
 
-run_r2_cell r2-proprio-walker-walk-s0 dmc_proprio dmc_walker_walk 500000 milestones
-run_main_cell main-proprio-cheetah-run-s0 dmc_proprio dmc_cheetah_run 500000 final
-run_r2_cell r2-proprio-cheetah-run-s0 dmc_proprio dmc_cheetah_run 500000 final
-run_main_cell main-vision-walker-walk-s0 dmc_vision dmc_walker_walk 1000000 milestones
-run_r2_cell r2-vision-walker-walk-s0 dmc_vision dmc_walker_walk 1000000 milestones
-run_main_cell main-vision-cheetah-run-s0 dmc_vision dmc_cheetah_run 1000000 final
-run_r2_cell r2-vision-cheetah-run-s0 dmc_vision dmc_cheetah_run 1000000 final
+case "$profile" in
+  reduced)
+    run_main_cell main-proprio-walker-walk-s0 dmc_proprio dmc_walker_walk 500000 milestones
+    run_main_cell main-vision-walker-walk-s0 dmc_vision dmc_walker_walk 1000000 milestones
+    run_r2_cell r2-proprio-walker-walk-s0 dmc_proprio dmc_walker_walk 500000 milestones
+    run_r2_cell r2-vision-walker-walk-s0 dmc_vision dmc_walker_walk 1000000 milestones
+    ;;
+  full)
+    run_r2_cell r2-proprio-walker-walk-s0 dmc_proprio dmc_walker_walk 500000 milestones
+    run_main_cell main-proprio-cheetah-run-s0 dmc_proprio dmc_cheetah_run 500000 final
+    run_r2_cell r2-proprio-cheetah-run-s0 dmc_proprio dmc_cheetah_run 500000 final
+    run_main_cell main-vision-walker-walk-s0 dmc_vision dmc_walker_walk 1000000 milestones
+    run_r2_cell r2-vision-walker-walk-s0 dmc_vision dmc_walker_walk 1000000 milestones
+    run_main_cell main-vision-cheetah-run-s0 dmc_vision dmc_cheetah_run 1000000 final
+    run_r2_cell r2-vision-cheetah-run-s0 dmc_vision dmc_cheetah_run 1000000 final
+    ;;
+  *)
+    log "unknown SCREEN_PROFILE=$profile"
+    exit 2
+    ;;
+esac
 log "screen queue finished"
