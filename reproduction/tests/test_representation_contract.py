@@ -17,6 +17,9 @@ RESULT_MANIFEST_PATH = (
     / "representations"
     / "representation_manifest.json"
 )
+R2_RESULT_MANIFEST_PATH = RESULT_MANIFEST_PATH.with_name(
+    "r2_smoke_interface_manifest.json"
+)
 
 
 def load_module(name: str, path: Path):
@@ -131,6 +134,17 @@ def test_representation_manifest_records_smoke_array_shapes_and_dtype():
     assert manifest["arrays"]["feat"]["shape"] == [500, 1536]
     assert manifest["arrays"]["feat"]["dtype"] == "float32"
     assert manifest["learning_artifact"] is True
+    assert manifest["paper_comparison"] is False
+
+
+def test_r2_manifest_records_implementation_specific_shapes():
+    manifest = json.loads(R2_RESULT_MANIFEST_PATH.read_text())
+
+    assert manifest["implementation"] == "r2dreamer"
+    assert manifest["arrays"]["post.logit"]["shape"] == [3, 32, 16]
+    assert manifest["arrays"]["post.stoch"]["shape"] == [3, 512]
+    assert manifest["arrays"]["deter"]["shape"] == [3, 2048]
+    assert manifest["arrays"]["feat"]["shape"] == [3, 2560]
     assert manifest["paper_comparison"] is False
 
 

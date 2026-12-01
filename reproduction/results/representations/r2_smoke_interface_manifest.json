@@ -1,0 +1,48 @@
+{
+  "arrays": {
+    "action": {
+      "dtype": "float32",
+      "shape": [3, 6]
+    },
+    "deter": {
+      "dtype": "float32",
+      "shape": [3, 2048]
+    },
+    "feat": {
+      "dtype": "float32",
+      "shape": [3, 2560]
+    },
+    "post.logit": {
+      "dtype": "float32",
+      "shape": [3, 32, 16]
+    },
+    "post.stoch": {
+      "dtype": "float32",
+      "shape": [3, 512]
+    },
+    "prior.logit": {
+      "dtype": "float32",
+      "shape": [3, 32, 16]
+    },
+    "prior.stoch": {
+      "dtype": "float32",
+      "shape": [3, 512]
+    },
+    "reward": {
+      "dtype": "float32",
+      "shape": [3]
+    },
+    "value": {
+      "dtype": "float32",
+      "shape": [3]
+    }
+  },
+  "checkpoint": "artifacts/smoke/r2dreamer-20261201-proprio-walker-walk-s0-retry4/latest.pt",
+  "domain": "dmc_proprio",
+  "implementation": "r2dreamer",
+  "learning_artifact": true,
+  "paper_comparison": false,
+  "seed": 0,
+  "task": "dmc_walker_walk",
+  "test_steps": 3
+}
