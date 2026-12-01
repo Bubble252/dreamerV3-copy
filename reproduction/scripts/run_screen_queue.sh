@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# Run the eight frozen DMC screen cells serially on one exclusively free GPU.
+
+set -uo pipefail
+
+repo_root="${SCREEN_REPO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+worktree="${SCREEN_WORKTREE:?set SCREEN_WORKTREE to the clean remote checkout}"
+run_root="${SCREEN_RUN_ROOT:?set SCREEN_RUN_ROOT}"
+checkpoint_root="${SCREEN_CHECKPOINT_ROOT:?set SCREEN_CHECKPOINT_ROOT}"
+r2_root="${R2DREAMER_ROOT:?set R2DREAMER_ROOT}"
+main_python="${MAIN_PYTHON:?set MAIN_PYTHON}"
+r2_python="${R2_PYTHON:?set R2_PYTHON}"
+gpu="${SCREEN_GPU:?set SCREEN_GPU to one audited free GPU}"
+capture_script="$repo_root/reproduction/scripts/capture_milestone_checkpoints.py"
+
+mkdir -p "$run_root" "$checkpoint_root"
+exec > >(tee -a "$run_root/queue.log") 2>&1
+
+log() {
+  printf '%s %s\n' "$(date -Is)" "$*"
+}
+
+wait_for_gpu() {
+  while true; do
+    local pids
+    pids="$(nvidia-smi -i "$gpu" --query-compute-apps=pid --format=csv,noheader)"
+    if [[ -z "${pids//[[:space:]]/}" ]]; then
+      return 0
+    fi
+    log "GPU $gpu still has compute processes: $pids"
+    sleep 60
+  done
+}
+
+prepare_cell() {
+  local cell="$1"
+  local run_dir="$run_root/$cell"
+  local checkpoint_dir="$checkpoint_root/$cell"
+  if [[ -e "$run_dir" ]] && [[ -n "$(find "$run_dir" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
+    log "$cell run directory already exists; preserving it"
+    return 1
+  fi
+  mkdir -p "$run_dir" "$checkpoint_dir"
+  printf '%s\n' "$run_dir"
+}
+
+run_main_cell() {
+  local cell="$1"
+  local domain="$2"
+  local task="$3"
+  local steps="$4"
+  local policy="$5"
+  local run_dir checkpoint_dir monitor_pid=0
+  run_dir="$(prepare_cell "$cell")" || return 0
+  checkpoint_dir="$checkpoint_root/$cell"
+  wait_for_gpu
+  if [[ "$policy" == "milestones" ]]; then
+    "$main_python" "$capture_script" \
+      --run-dir "$run_dir" \
+      --domain "$domain" \
+      --output-root "$checkpoint_dir" \
+      --timeout-seconds 86400 \
+      --tolerance-steps 512 \
+      > "$run_dir/checkpoint_monitor.log" 2>&1 &
+    monitor_pid=$!
+  fi
+  log "starting $cell on GPU $gpu"
+  (
+    cd "$worktree"
+    MUJOCO_GL=osmesa PYOPENGL_PLATFORM=osmesa \
+      "$main_python" dreamer.py \
+      --configs "$domain" \
+      --task "$task" \
+      --seed 0 \
+      --steps "$steps" \
+      --eval_episode_num 10 \
+      --envs 16 \
+      --device "cuda:$gpu" \
+      --logdir "$run_dir"
+  ) > "$run_dir/console.log" 2>&1
+  local status=$?
+  if [[ "$monitor_pid" -gt 0 ]]; then
+    wait "$monitor_pid"
+  fi
+  if [[ "$status" -eq 0 ]] && [[ "$policy" == "final" ]]; then
+    cp "$run_dir/latest.pt" "$checkpoint_dir/final.pt"
+    sha256sum "$checkpoint_dir/final.pt"
+  fi
+  log "$cell exited with status $status"
+}
+
+run_r2_cell() {
+  local cell="$1"
+  local domain="$2"
+  local task="$3"
+  local steps="$4"
+  local policy="$5"
+  local run_dir checkpoint_dir monitor_pid=0
+  run_dir="$(prepare_cell "$cell")" || return 0
+  checkpoint_dir="$checkpoint_root/$cell"
+  wait_for_gpu
+  if [[ "$policy" == "milestones" ]]; then
+    "$main_python" "$capture_script" \
+      --run-dir "$run_dir" \
+      --domain "$domain" \
+      --output-root "$checkpoint_dir" \
+      --timeout-seconds 86400 \
+      --tolerance-steps 128 \
+      > "$run_dir/checkpoint_monitor.log" 2>&1 &
+    monitor_pid=$!
+  fi
+  log "starting $cell on GPU $gpu"
+  (
+    cd "$r2_root"
+    MUJOCO_GL=osmesa PYOPENGL_PLATFORM=osmesa TORCHDYNAMO_DISABLE=1 \
+      "$r2_python" train.py \
+      env="$domain" \
+      env.task="$task" \
+      seed=0 \
+      device="cuda:$gpu" \
+      model.rep_loss=dreamer \
+      env.env_num=16 \
+      trainer.eval_episode_num=10 \
+      trainer.steps="$steps" \
+      logdir="$run_dir"
+  ) > "$run_dir/console.log" 2>&1
+  local status=$?
+  if [[ "$monitor_pid" -gt 0 ]]; then
+    wait "$monitor_pid"
+  fi
+  if [[ "$status" -eq 0 ]] && [[ "$policy" == "final" ]]; then
+    cp "$run_dir/latest.pt" "$checkpoint_dir/final.pt"
+    sha256sum "$checkpoint_dir/final.pt"
+  fi
+  log "$cell exited with status $status"
+}
+
+run_r2_cell r2-proprio-walker-walk-s0 dmc_proprio dmc_walker_walk 500000 milestones
+run_main_cell main-proprio-cheetah-run-s0 dmc_proprio dmc_cheetah_run 500000 final
+run_r2_cell r2-proprio-cheetah-run-s0 dmc_proprio dmc_cheetah_run 500000 final
+run_main_cell main-vision-walker-walk-s0 dmc_vision dmc_walker_walk 1000000 milestones
+run_r2_cell r2-vision-walker-walk-s0 dmc_vision dmc_walker_walk 1000000 milestones
+run_main_cell main-vision-cheetah-run-s0 dmc_vision dmc_cheetah_run 1000000 final
+run_r2_cell r2-vision-cheetah-run-s0 dmc_vision dmc_cheetah_run 1000000 final
+log "screen queue finished"

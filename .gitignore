@@ -120,6 +120,7 @@ venv.bak/
 /.local_deps/
 !reproduction/results/
 !reproduction/results/**
+!reproduction/scripts/run_screen_queue.sh
 
 # Spyder project settings
 .spyderproject
