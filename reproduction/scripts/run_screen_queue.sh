@@ -22,12 +22,20 @@ log() {
 
 wait_for_gpu() {
   while true; do
-    local pids
+    local pids jobs="" pid command cwd
     pids="$(nvidia-smi -i "$gpu" --query-compute-apps=pid --format=csv,noheader)"
-    if [[ -z "${pids//[[:space:]]/}" ]]; then
+    while read -r pid command; do
+      [[ "$command" == *dreamer.py* || "$command" == *train.py* ]] || continue
+      cwd="$(readlink -f "/proc/$pid/cwd" 2>/dev/null || true)"
+      if [[ "$cwd" == "$worktree" || "$cwd" == "$r2_root" ]]; then
+        jobs+="$pid "
+      fi
+    done < <(ps -eo pid=,cmd=)
+    if [[ -z "${pids//[[:space:]]/}" ]] && [[ -z "${jobs//[[:space:]]/}" ]]; then
+      sleep 30
       return 0
     fi
-    log "GPU $gpu still has compute processes: $pids"
+    log "GPU $gpu still has screen work; compute processes: ${pids:-none}"
     sleep 60
   done
 }
