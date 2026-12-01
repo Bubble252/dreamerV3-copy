@@ -157,6 +157,7 @@ git diff --check
 - [x] D1：Proprio/Vision 都只选择 Walker Walk，共 2 个 formal cells；
 - [x] D2：复用主实现 Proprio/Vision Walker screen，run role 标为
       `screen_and_formal`，不重复训练；
+- [x] D3：四个 screen 完成后自动验证、聚合和生成报告；异常才停止；
 - [x] formal 只跑主实现，r2dreamer 只用于 Walker implementation screen；
 - [x] formal seed 固定为 `0`；
 - [x] 保留 `500K/1M`、`envs=16`、`eval_episode_num=10` 和 action repeat 2；
@@ -170,7 +171,7 @@ git diff --check
 
 - [ ] 按决策台账逐项确认 D2–D8。
 - [ ] 是否接受单卡预计约 3.6 天连续占用。
-- [ ] 4 个 Walker screen 完成后，是否先停下来复核再汇总 2-cell formal。
+- [ ] checkpoint、日志和产物的保留时间。
 
 ### 建议默认项（无异议即可执行）
 

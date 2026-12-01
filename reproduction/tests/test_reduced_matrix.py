@@ -59,3 +59,9 @@ def test_reduced_formal_reuses_two_main_walker_screens():
         "main-vision-walker-walk-s0",
     }
     assert all(cell["run_role"] == "screen_and_formal" for cell in formal_cells)
+
+
+def test_reduced_screen_auto_finalizes_after_complete_coverage():
+    matrix = load_json(REDUCED_PATH)
+
+    assert matrix["post_screen_policy"] == "AUTO_VALIDATE_AND_REPORT"
