@@ -1,11 +1,17 @@
 import hashlib
 import json
+import os
 from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SOURCE_PATH = REPO_ROOT / "reproduction" / "manifests" / "r2dreamer_SOURCE.json"
-SNAPSHOT_ROOT = Path("/home/bubble/水下机器人/third_party/reference/r2dreamer_becf3387")
+SNAPSHOT_ROOT = Path(
+    os.environ.get(
+        "R2DREAMER_SNAPSHOT",
+        "/home/bubble/水下机器人/third_party/reference/r2dreamer_becf3387",
+    )
+)
 
 
 def sha256(path: Path) -> str:
