@@ -114,3 +114,8 @@ r2dreamer smoke checkpoint 也已通过 500-step 提取和分析，但其默认 
 
 两边的 checkpoint 都来自约 1K–3K 步 smoke，不能用于判定实现优劣。该表只证明同一套
 离线提取契约能区分不同实现的内部状态、code 使用和策略饱和行为。
+
+Vision 接口另用本地 200-step r2dreamer smoke 验证：固定 20-step episode 成功保存
+`observation_image [20,64,64,3] uint8`、`reconstruction_image [20,64,64,3] float32`、
+horizon open-loop MSE 和原图/重建图。200-step 模型重建仍然模糊，仅证明图像链路可用，
+不能用于判断视觉世界模型质量。

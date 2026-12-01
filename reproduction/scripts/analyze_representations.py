@@ -519,7 +519,7 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
             ]
         )
     )
-    manifest = {
+    analysis_manifest = {
         "episodes": len(records),
         "metrics": scalar_fields,
         "calibration_rows": len(calibration_rows),
@@ -544,12 +544,15 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
         ],
     }
     if has_vision:
-        manifest["outputs"].extend(
+        analysis_manifest["outputs"].extend(
             ["plots/reconstruction_mse.png", "plots/vision_reconstruction.png"]
         )
-    (root / "representation_manifest.json").write_text(
-        json.dumps(manifest, indent=2, sort_keys=True) + "\n"
+    manifest_path = root / "representation_manifest.json"
+    manifest = (
+        json.loads(manifest_path.read_text()) if manifest_path.is_file() else {}
     )
+    manifest.update(analysis_manifest)
+    manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
     return manifest
 
 

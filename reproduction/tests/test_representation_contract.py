@@ -20,6 +20,9 @@ RESULT_MANIFEST_PATH = (
 R2_RESULT_MANIFEST_PATH = RESULT_MANIFEST_PATH.with_name(
     "r2_smoke_interface_manifest.json"
 )
+R2_VISION_MANIFEST_PATH = RESULT_MANIFEST_PATH.with_name(
+    "r2_vision_smoke_interface_manifest.json"
+)
 
 
 def load_module(name: str, path: Path):
@@ -148,6 +151,17 @@ def test_r2_manifest_records_implementation_specific_shapes():
     assert manifest["paper_comparison"] is False
 
 
+def test_r2_vision_manifest_records_image_and_open_loop_contracts():
+    manifest = json.loads(R2_VISION_MANIFEST_PATH.read_text())
+
+    assert manifest["domain"] == "dmc_vision"
+    assert manifest["arrays"]["observation_image"]["shape"] == [20, 64, 64, 3]
+    assert manifest["arrays"]["observation_image"]["dtype"] == "uint8"
+    assert manifest["arrays"]["reconstruction_image"]["dtype"] == "float32"
+    assert manifest["arrays"]["open_loop_mse_by_horizon"]["shape"] == [4]
+    assert manifest["paper_comparison"] is False
+
+
 def test_episode_recorder_returns_numpy_arrays_and_metadata():
     extract = load_extract()
     recorder = extract.EpisodeRecorder(["post.logit", "action", "value"])
@@ -213,6 +227,17 @@ def test_analysis_writes_learning_package_deliverables(tmp_path):
             "domain": "dmc_proprio",
         },
     }
+    (tmp_path / "representation_manifest.json").write_text(
+        json.dumps(
+            {
+                "arrays": {
+                    "feat": {"shape": [steps, 1536], "dtype": "float32"},
+                },
+                "checkpoint": "synthetic.pt",
+                "implementation": "synthetic",
+            }
+        )
+    )
 
     manifest = analyze.write_outputs(tmp_path, [record])
 
@@ -229,4 +254,8 @@ def test_analysis_writes_learning_package_deliverables(tmp_path):
     assert (tmp_path / "plots" / "action_curves.png").is_file()
     assert (tmp_path / "plots" / "action_sensitivity.png").is_file()
     assert (tmp_path / "plots" / "open_loop_horizons.png").is_file()
+    assert manifest["arrays"]["feat"]["shape"] == [steps, 1536]
+    assert manifest["checkpoint"] == "synthetic.pt"
+    persisted = json.loads((tmp_path / "representation_manifest.json").read_text())
+    assert persisted["arrays"]["feat"]["dtype"] == "float32"
     assert manifest["paper_comparison"] is False

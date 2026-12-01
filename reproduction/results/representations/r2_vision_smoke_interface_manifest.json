@@ -1,0 +1,43 @@
+{
+  "arrays": {
+    "observation_image": {
+      "dtype": "uint8",
+      "shape": [20, 64, 64, 3],
+      "unit": "[0,255]"
+    },
+    "reconstruction_image": {
+      "dtype": "float32",
+      "shape": [20, 64, 64, 3],
+      "unit": "[0,1]"
+    },
+    "reconstruction_mse": {
+      "dtype": "float64",
+      "shape": [20]
+    },
+    "open_loop_prediction": {
+      "dtype": "float32",
+      "shape": [20, 64, 64, 3],
+      "unit": "[0,1]"
+    },
+    "open_loop_mse_by_horizon": {
+      "dtype": "float32",
+      "shape": [4]
+    },
+    "open_loop_reward_mse_by_horizon": {
+      "dtype": "float32",
+      "shape": [4]
+    },
+    "posterior_prior_kl_by_horizon": {
+      "dtype": "float32",
+      "shape": [4]
+    }
+  },
+  "checkpoint": "artifacts/smoke/r2dreamer-20261201-vision-walker-walk-s0-test2/latest.pt",
+  "domain": "dmc_vision",
+  "implementation": "r2dreamer",
+  "learning_artifact": true,
+  "paper_comparison": false,
+  "seed": 0,
+  "task": "dmc_walker_walk",
+  "test_steps": 20
+}

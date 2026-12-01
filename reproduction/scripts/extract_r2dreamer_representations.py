@@ -269,6 +269,11 @@ def extract_episode(
     step = 0
     while not done and (max_steps is None or step < max_steps):
         batch = observation_tensor(obs, config.device)
+        raw_image = (
+            to_numpy(batch["image"][0]).astype(np.uint8, copy=False)
+            if has_visual_decoder
+            else None
+        )
         with torch.no_grad():
             p_obs = agent.preprocess(batch)
             embed = agent._frozen_encoder(p_obs)
@@ -334,7 +339,7 @@ def extract_episode(
             if has_visual_decoder:
                 reconstruction = agent.decoder(post_stoch, post_deter)["image"].mode()
                 reconstruction_np = to_numpy(reconstruction[0])
-                observation_np = np.asarray(to_numpy(batch["image"][0]))
+                observation_np = raw_image
                 current.update(
                     {
                         "observation_image": observation_np,
