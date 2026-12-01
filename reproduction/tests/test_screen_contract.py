@@ -112,3 +112,17 @@ def test_validate_rejects_incomplete_evaluation(tmp_path):
     )
 
     assert result["status"] == "INVALID_INCOMPLETE_EVAL"
+
+
+def test_screen_summary_requires_all_eight_passes():
+    validator = load_validator()
+    records = [
+        {"cell_id": f"cell-{index}", "status": "PASS"}
+        for index in range(7)
+    ] + [{"cell_id": "cell-7", "status": "INVALID_MISSING_CHECKPOINT"}]
+
+    summary = validator.summarize_records(records)
+
+    assert summary["total"] == 8
+    assert summary["passed"] == 7
+    assert summary["status"] == "INVALID_INCOMPLETE_EVAL"

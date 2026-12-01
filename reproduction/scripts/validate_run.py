@@ -157,6 +157,28 @@ def write_manifest(path: Path, record: dict[str, Any]) -> None:
     YAML().dump(record, path)
 
 
+def summarize_records(records: list[dict[str, Any]]) -> dict[str, Any]:
+    passed = sum(item.get("status") == "PASS" for item in records)
+    return {
+        "total": len(records),
+        "passed": passed,
+        "status": "PASS" if len(records) == 8 and passed == 8 else "INVALID_INCOMPLETE_EVAL",
+        "runs": [
+            {
+                "cell_id": item.get("cell_id"),
+                "implementation": item.get("implementation"),
+                "domain": item.get("domain"),
+                "task": item.get("task"),
+                "status": item.get("status"),
+                "last_step": item.get("last_step"),
+                "last_eval_return": item.get("last_eval_return"),
+                "checkpoint_count": item.get("checkpoint_count"),
+            }
+            for item in records
+        ],
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group(required=True)
@@ -167,6 +189,7 @@ def main() -> int:
     parser.add_argument("--matrix", type=Path, default=SCREEN_CONFIG)
     parser.add_argument("--expected-task", action="append", default=[])
     parser.add_argument("--expected-seed", type=int, default=0)
+    parser.add_argument("--summary-output", type=Path)
     args = parser.parse_args()
 
     _, cells = load_cells(args.matrix)
@@ -214,6 +237,11 @@ def main() -> int:
             write_manifest(args.manifest_root / f"{run_dir.name}.yaml", record)
 
     print(json.dumps(records, indent=2, sort_keys=True))
+    if args.summary_output is not None:
+        args.summary_output.parent.mkdir(parents=True, exist_ok=True)
+        args.summary_output.write_text(
+            json.dumps(summarize_records(records), indent=2, sort_keys=True) + "\n"
+        )
     return 0 if records and all(item["status"] == "PASS" for item in records) else 1
 
 
