@@ -89,3 +89,18 @@ r2dreamer smoke checkpoint 也已通过 3-step 提取和分析，但其默认 12
 
 因此两实现不能按 array element 直接配对，也不应把维度差异解释成方法优劣。后续比较只在
 同一任务、checkpoint 和评价 episode 的指标层进行，并单独记录这种实现差异。
+
+完整 500-step smoke episode 的可观察差异为：
+
+| 指标 | 主实现 | r2dreamer |
+|---|---:|---:|
+| effective rank | 317.972 | 389.861 |
+| stable rank | 5.117 | 1.723 |
+| dead code fraction | 0.836 | 0.689 |
+| posterior-prior KL mean | 23.158 | 6.392 |
+| action saturation | 0.421 | 0.000 |
+| reward prediction MAE | 0.178 | 0.029 |
+| value/return MAE | 26.531 | 9.390 |
+
+两边的 checkpoint 都来自约 1K–3K 步 smoke，不能用于判定实现优劣。该表只证明同一套
+离线提取契约能区分不同实现的内部状态、code 使用和策略饱和行为。
