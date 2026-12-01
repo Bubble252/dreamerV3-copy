@@ -168,6 +168,7 @@ git diff --check
 - [x] D7：自动推送到 `github/repro/dreamerv3-dmc`，不推第三方 origin；
 - [x] D8：最终表征学习包只覆盖 Walker，不增加 Cheetah；
 - [x] D9：允许单卡连续无人值守最多 4 天；每个 run 完成后自动进入下一个；
+- [x] D10：每个 run 完成后先验证、提取三个 checkpoint 的表征并生成分析，再启动下一个；
 - [x] formal 只跑主实现，r2dreamer 只用于 Walker implementation screen；
 - [x] formal seed 固定为 `0`；
 - [x] 保留 `500K/1M`、`envs=16`、`eval_episode_num=10` 和 action repeat 2；
@@ -179,8 +180,6 @@ git diff --check
 
 ### 待用户确认
 
-- [ ] 按决策台账逐项确认 D2–D8。
-- [ ] 是否接受单卡预计约 3.6 天连续占用。
 - [x] 用户同意单卡连续无人值守运行约 3.6 天。
 
 ### 建议默认项（无异议即可执行）

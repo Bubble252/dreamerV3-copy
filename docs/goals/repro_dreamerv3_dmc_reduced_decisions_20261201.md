@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-01<br>
 **Parent**: `repro_dreamerv3_dmc_reduced_1seed_20261201.md`<br>
-**Status**: `D1_DECIDED / D2_DECIDED / D3_DECIDED / D4_DECIDED / D5_DECIDED / D6_DECIDED / D7_DECIDED / D8_DECIDED / D9_DECIDED`
+**Status**: `D1_DECIDED / D2_DECIDED / D3_DECIDED / D4_DECIDED / D5_DECIDED / D6_DECIDED / D7_DECIDED / D8_DECIDED / D9_DECIDED / D10_DECIDED`
 
 本文件逐项记录会影响实验范围、结论强度、运行时间或数据保留的决定。每次只讨论一项；
 用户确认后再把该项从 `PENDING` 改为 `DECIDED`，并同步到主 Goal 文档。
@@ -31,6 +31,8 @@
 | D6 | 判定阈值与结论标签 | Proprio ≥795.6、Vision ≥816.85 | `DECIDED` |
 | D7 | 远端 branch push 权限 | 自动推送到用户 GitHub copy | `DECIDED` |
 | D8 | 最终学习包范围 | 仅 Walker main/r2 双域 | `DECIDED` |
+| D9 | 单卡连续运行窗口 | 最多 4 天，自动继续 | `DECIDED` |
+| D10 | 每个 run 后先分析再下一个 | 完成验证、提取和分析后继续 | `DECIDED` |
 
 ## D1：任务覆盖
 
@@ -163,3 +165,16 @@ screen 和 reduced formal，不能伪装为独立复验。
 
 `DECIDED (2026-12-01): allow up to 345600 seconds (4 days) of unattended,
 exclusive single-GPU serial execution`
+
+## D10：逐 run 分析
+
+`DECIDED (2026-12-01)`
+
+每个 Walker run 结束后、下一个 run 启动前：
+
+1. 验证 run 完整性、有限指标、10 个评价 episode 和三个 milestone；
+2. 对 25%/50%/100% checkpoints 各跑固定 10 个评价 episode；
+3. 提取 posterior、prior、deter、stoch、feat、action、reward、value；
+4. Vision 额外提取图像、重建和 open-loop；
+5. 生成该 run 的指标、图、manifest 和中文报告；
+6. 硬错误停止队列；表征现象异常但数据完整时记录并继续。

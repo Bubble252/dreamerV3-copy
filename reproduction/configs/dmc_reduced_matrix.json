@@ -42,6 +42,13 @@
     "continue_after_each_run": true,
     "max_wall_seconds": 345600
   },
+  "post_run_analysis": {
+    "enabled": true,
+    "episodes": 10,
+    "checkpoint_policy": "ALL_MILESTONES",
+    "hard_invalid_stops_queue": true,
+    "soft_learning_findings_continue": true
+  },
   "domains": {
     "dmc_proprio": {
       "steps": 500000,

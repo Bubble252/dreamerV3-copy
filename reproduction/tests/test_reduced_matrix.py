@@ -119,3 +119,14 @@ def test_reduced_profile_allows_unattended_serial_execution():
     assert policy["serial_single_gpu"] is True
     assert policy["continue_after_each_run"] is True
     assert policy["max_wall_seconds"] == 345600
+
+
+def test_reduced_runs_are_analyzed_before_next_run():
+    matrix = load_json(REDUCED_PATH)
+    policy = matrix["post_run_analysis"]
+
+    assert policy["enabled"] is True
+    assert policy["episodes"] == 10
+    assert policy["checkpoint_policy"] == "ALL_MILESTONES"
+    assert policy["hard_invalid_stops_queue"] is True
+    assert policy["soft_learning_findings_continue"] is True
