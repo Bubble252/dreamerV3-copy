@@ -1,6 +1,6 @@
 # DMC Phase 4 Screen Progress
 
-**Updated**: 2026-12-01 19:05 +08:00<br>
+**Updated**: 2026-12-01 19:55 +08:00<br>
 **Status**: `RUNNING / REDUCED_SCOPE / SINGLE_GPU`; reduced Gate 4 not reached
 
 Scope: [reduced Walker-only matrix](../configs/dmc_reduced_matrix.json). The two main
@@ -17,9 +17,9 @@ Walker screens are also the two reduced formal cells; their role is
 | `configs.yaml` SHA-256 | `6ddfa13ed0f0329a7dd079a01c80ac5eca3cca2238ee01c5f6b2bf3b13762779` |
 | physical GPU | 2 |
 | process | alive |
-| latest observed step | `225,000 / 500,000` |
-| latest complete eval | step `214,984`, return `897.8379028320312`, 10 episodes |
-| latest training episodes | 16-env batch at step `223,976`, finite |
+| latest observed step | `245,000 / 500,000` |
+| latest complete eval | step `245,000`, return `939.4846313476562`, 10 episodes |
+| latest training episodes | 16-env batch at step `239,976`, finite |
 | milestones captured | `125K` |
 | monitor | alive; exits when trainer exits |
 | next screen queue | alive; waits for GPU 2 to be fully free |
@@ -40,6 +40,7 @@ Evaluation history:
 | 125,000 | 624.4088 | 500 | 10 |
 | 165,000 | 932.7842 | 500 | 10 |
 | 214,984 | 897.8379 | 500 | 10 |
+| 245,000 | 939.4846 | 500 | 10 |
 
 ## Resources
 
