@@ -139,7 +139,11 @@ def build_agent(checkpoint_path: Path, domain: str, task: str, seed: int, device
     agent.load_state_dict(checkpoint["agent_state_dict"])
     agent.eval()
     agent.requires_grad_(requires_grad=False)
-    env.close()
+    try:
+        env.close()
+    except AttributeError:
+        # gym 0.22 forwards close() to the DMC env, which has no close method.
+        pass
     return (
         agent,
         lambda episode_id: dreamer_module.make_env(
@@ -488,7 +492,10 @@ def main() -> int:
         arrays, metadata = extract_episode(
             agent, env, config, episode_id, args.domain, args.max_steps
         )
-        env.close()
+        try:
+            env.close()
+        except AttributeError:
+            pass
         episode_path = args.output / f"episode_{episode_id:02d}.npz"
         np.savez_compressed(episode_path, **arrays)
         metadata["path"] = str(episode_path)
