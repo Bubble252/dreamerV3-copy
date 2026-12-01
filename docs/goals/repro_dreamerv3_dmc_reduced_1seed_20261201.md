@@ -161,6 +161,8 @@ git diff --check
 - [x] D4：所有训练产物保留，只有用户明确批准后才清理；
 - [x] D5：失败 run 保留；仅同配置补跑缺失 cell 一次；60 分钟无 metric 为 stall；
       同一 Gate 两败进入 autoresearch；
+- [x] D6：Proprio 最低 795.6、Vision 最低 816.85；两项都过才标
+      `REDUCED_REPRODUCED`；
 - [x] formal 只跑主实现，r2dreamer 只用于 Walker implementation screen；
 - [x] formal seed 固定为 `0`；
 - [x] 保留 `500K/1M`、`envs=16`、`eval_episode_num=10` 和 action repeat 2；
@@ -174,7 +176,7 @@ git diff --check
 
 - [ ] 按决策台账逐项确认 D2–D8。
 - [ ] 是否接受单卡预计约 3.6 天连续占用。
-- [ ] 最终判定的阈值和结论标签。
+- [ ] 远端 branch push 是否需要每次确认。
 
 ### 建议默认项（无异议即可执行）
 

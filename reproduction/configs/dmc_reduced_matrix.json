@@ -17,6 +17,17 @@
     "allow_seed_change": false,
     "allow_budget_change": false
   },
+  "acceptance": {
+    "relative_tolerance": 0.15,
+    "absolute_tolerance": 20,
+    "minimum_scores": {
+      "dmc_proprio": 795.6,
+      "dmc_vision": 816.85
+    },
+    "pass_label": "REDUCED_REPRODUCED",
+    "mismatch_label": "REDUCED_DATA_MISMATCH",
+    "implementation_gap_label": "INCONCLUSIVE_NO_SEED_VARIANCE"
+  },
   "domains": {
     "dmc_proprio": {
       "steps": 500000,

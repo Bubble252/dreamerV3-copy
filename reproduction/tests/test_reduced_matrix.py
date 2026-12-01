@@ -80,3 +80,15 @@ def test_reduced_failure_policy_is_explicit():
     assert matrix["failure_policy"]["retry_policy"] == "MISSING_CELLS_ONLY"
     assert matrix["failure_policy"]["stall_after_seconds"] == 3600
     assert matrix["failure_policy"]["autoresearch_after_gate_failures"] == 2
+
+
+def test_reduced_walker_acceptance_thresholds_are_fixed():
+    matrix = load_json(REDUCED_PATH)
+    thresholds = matrix["acceptance"]
+
+    assert thresholds["relative_tolerance"] == 0.15
+    assert thresholds["absolute_tolerance"] == 20
+    assert thresholds["minimum_scores"] == {
+        "dmc_proprio": 795.6,
+        "dmc_vision": 816.85,
+    }
