@@ -1,0 +1,47 @@
+{
+  "repository": "https://github.com/NM512/r2dreamer",
+  "commit": "becf3387a495e5291d2fc7af94763bebc2f9afef",
+  "retrieved_at": "2026-11-30",
+  "license_root": "MIT",
+  "purpose": "DreamerV3 current implementation comparison",
+  "comparison_overrides": {
+    "model.rep_loss": "dreamer"
+  },
+  "files": [
+    {
+      "source_path": "LICENSE",
+      "local_path": "LICENSE",
+      "license": "MIT",
+      "sha256": "7e1ce99025ffb2b0609f6f430eb2708713e6fb96dc9e4f20c9b2a0ae005967fe",
+      "modified": false
+    },
+    {
+      "source_path": "pyproject.toml",
+      "local_path": "pyproject.toml",
+      "license": "MIT",
+      "sha256": "4c55eca55934159f45112b96e000b47e5a2fa1b5cc035cc612137ea314f73666",
+      "modified": false
+    },
+    {
+      "source_path": "train.py",
+      "local_path": "train.py",
+      "license": "MIT",
+      "sha256": "d5d008927f0c50ada24e691da3e7c396bdcbcdd7d8a9222c0890de17f8e9e11b",
+      "modified": false
+    },
+    {
+      "source_path": "configs/env/dmc_proprio.yaml",
+      "local_path": "configs/env/dmc_proprio.yaml",
+      "license": "MIT",
+      "sha256": "4c91108a704c639cf71640b0aa82ea3c12fca6cb8c76ff6bbd158c354b0d2e2d",
+      "modified": false
+    },
+    {
+      "source_path": "configs/env/dmc_vision.yaml",
+      "local_path": "configs/env/dmc_vision.yaml",
+      "license": "MIT",
+      "sha256": "a17bd234a7d710f38f69e72d1ba063024af5df447c925b760cfed011bb3828b0",
+      "modified": false
+    }
+  ]
+}
