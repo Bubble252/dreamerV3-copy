@@ -1,0 +1,338 @@
+{
+  "arrays": {
+    "action": {
+      "dtype": "float32",
+      "shape": [
+        500,
+        6
+      ]
+    },
+    "action_logprob": {
+      "dtype": "float32",
+      "shape": [
+        500
+      ]
+    },
+    "action_sensitivity_feature": {
+      "dtype": "float32",
+      "shape": [
+        500,
+        6,
+        2
+      ]
+    },
+    "action_sensitivity_reward": {
+      "dtype": "float32",
+      "shape": [
+        500,
+        6,
+        2
+      ]
+    },
+    "action_sensitivity_value": {
+      "dtype": "float32",
+      "shape": [
+        500,
+        6,
+        2
+      ]
+    },
+    "continuation_pred": {
+      "dtype": "float32",
+      "shape": [
+        500
+      ]
+    },
+    "deter": {
+      "dtype": "float32",
+      "shape": [
+        500,
+        512
+      ]
+    },
+    "discount": {
+      "dtype": "float32",
+      "shape": [
+        500
+      ]
+    },
+    "feat": {
+      "dtype": "float32",
+      "shape": [
+        500,
+        1536
+      ]
+    },
+    "is_first": {
+      "dtype": "bool",
+      "shape": [
+        500
+      ]
+    },
+    "is_last": {
+      "dtype": "bool",
+      "shape": [
+        500
+      ]
+    },
+    "is_terminal": {
+      "dtype": "bool",
+      "shape": [
+        500
+      ]
+    },
+    "open_loop_reward_mse_by_horizon": {
+      "dtype": "float32",
+      "shape": [
+        4
+      ]
+    },
+    "post.logit": {
+      "dtype": "float32",
+      "shape": [
+        500,
+        32,
+        32
+      ]
+    },
+    "post.prob": {
+      "dtype": "float32",
+      "shape": [
+        500,
+        32,
+        32
+      ]
+    },
+    "post.stoch": {
+      "dtype": "float32",
+      "shape": [
+        500,
+        1024
+      ]
+    },
+    "posterior_prior_kl_by_horizon": {
+      "dtype": "float32",
+      "shape": [
+        4
+      ]
+    },
+    "prior.logit": {
+      "dtype": "float32",
+      "shape": [
+        500,
+        32,
+        32
+      ]
+    },
+    "prior.prob": {
+      "dtype": "float32",
+      "shape": [
+        500,
+        32,
+        32
+      ]
+    },
+    "prior.stoch": {
+      "dtype": "float32",
+      "shape": [
+        500,
+        1024
+      ]
+    },
+    "reward": {
+      "dtype": "float32",
+      "shape": [
+        500
+      ]
+    },
+    "reward_pred": {
+      "dtype": "float32",
+      "shape": [
+        500
+      ]
+    },
+    "value": {
+      "dtype": "float32",
+      "shape": [
+        500
+      ]
+    }
+  },
+  "calibration_rows": 30,
+  "checkpoint": "artifacts/smoke/20261130-smoke-proprio-walker-walk-s0-retry1/latest.pt",
+  "columns": [
+    "EMA_005",
+    "EMA_095",
+    "actor_entropy",
+    "actor_grad_norm",
+    "actor_loss",
+    "cont_loss",
+    "dataset_size",
+    "dyn_loss",
+    "dyn_scale",
+    "eval_episodes",
+    "eval_length",
+    "eval_return",
+    "fps",
+    "height_loss",
+    "imag_action_max",
+    "imag_action_mean",
+    "imag_action_min",
+    "imag_action_std",
+    "imag_reward_max",
+    "imag_reward_mean",
+    "imag_reward_min",
+    "imag_reward_std",
+    "kl",
+    "kl_free",
+    "model_grad_norm",
+    "model_loss",
+    "normed_target_max",
+    "normed_target_mean",
+    "normed_target_min",
+    "normed_target_std",
+    "orientations_loss",
+    "post_ent",
+    "prior_ent",
+    "rep_loss",
+    "rep_scale",
+    "reward_loss",
+    "step",
+    "target_max",
+    "target_mean",
+    "target_min",
+    "target_std",
+    "train_episodes",
+    "train_length",
+    "train_return",
+    "update_count",
+    "value_grad_norm",
+    "value_loss",
+    "value_max",
+    "value_mean",
+    "value_min",
+    "value_std",
+    "velocity_loss"
+  ],
+  "domain": "dmc_proprio",
+  "episodes": 1,
+  "learning_artifact": true,
+  "metrics": [
+    "effective_rank",
+    "stable_rank",
+    "post_entropy_mean",
+    "prior_entropy_mean",
+    "dead_fraction",
+    "kl_mean",
+    "deter_mean",
+    "deter_std",
+    "deter_norm_mean",
+    "stoch_mean",
+    "stoch_std",
+    "stoch_norm_mean",
+    "action_mean",
+    "action_std",
+    "action_abs_mean",
+    "action_saturation",
+    "action_smoothness",
+    "action_sensitivity_feature_mean",
+    "action_sensitivity_reward_abs_mean",
+    "action_sensitivity_value_abs_mean",
+    "reward_mae",
+    "reward_correlation",
+    "continuation_brier",
+    "value_mae",
+    "value_correlation",
+    "one_step_bellman_residual",
+    "open_loop_reward_mse_h1",
+    "open_loop_reward_mse_h5",
+    "open_loop_reward_mse_h15",
+    "open_loop_reward_mse_h45",
+    "posterior_prior_kl_h1",
+    "posterior_prior_kl_h5",
+    "posterior_prior_kl_h15",
+    "posterior_prior_kl_h45"
+  ],
+  "outputs": [
+    "metrics.csv",
+    "calibration.csv",
+    "checkpoint_metric_heatmap.csv",
+    "latent_dimension_stats.csv",
+    "representation_report.md",
+    "representation_report.html",
+    "index.html",
+    "plots/feature_pca.png",
+    "plots/posterior_prior_kl.png",
+    "plots/latent_norms.png",
+    "plots/code_usage.png",
+    "plots/prediction_curves.png",
+    "plots/calibration.png",
+    "plots/action_curves.png",
+    "plots/action_sensitivity.png",
+    "plots/open_loop_horizons.png",
+    "training_metrics.csv",
+    "plots/training_health.png"
+  ],
+  "paper_comparison": false,
+  "rows": 12,
+  "seed": 0,
+  "task": "dmc_walker_walk",
+  "training_metrics": {
+    "columns": [
+      "EMA_005",
+      "EMA_095",
+      "actor_entropy",
+      "actor_grad_norm",
+      "actor_loss",
+      "cont_loss",
+      "dataset_size",
+      "dyn_loss",
+      "dyn_scale",
+      "eval_episodes",
+      "eval_length",
+      "eval_return",
+      "fps",
+      "height_loss",
+      "imag_action_max",
+      "imag_action_mean",
+      "imag_action_min",
+      "imag_action_std",
+      "imag_reward_max",
+      "imag_reward_mean",
+      "imag_reward_min",
+      "imag_reward_std",
+      "kl",
+      "kl_free",
+      "model_grad_norm",
+      "model_loss",
+      "normed_target_max",
+      "normed_target_mean",
+      "normed_target_min",
+      "normed_target_std",
+      "orientations_loss",
+      "post_ent",
+      "prior_ent",
+      "rep_loss",
+      "rep_scale",
+      "reward_loss",
+      "step",
+      "target_max",
+      "target_mean",
+      "target_min",
+      "target_std",
+      "train_episodes",
+      "train_length",
+      "train_return",
+      "update_count",
+      "value_grad_norm",
+      "value_loss",
+      "value_max",
+      "value_mean",
+      "value_min",
+      "value_std",
+      "velocity_loss"
+    ],
+    "rows": 12,
+    "source": "artifacts/smoke/20261130-smoke-proprio-walker-walk-s0-retry1/metrics.jsonl"
+  }
+}

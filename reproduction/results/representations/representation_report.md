@@ -77,6 +77,9 @@
 - 数组契约：`reproduction/results/representations/representation_manifest.json`
 - PCA：`artifacts/representations/20261130-smoke-main-walker-walk-s0/3000/plots/feature_pca.png`
 - KL：`artifacts/representations/20261130-smoke-main-walker-walk-s0/3000/plots/posterior_prior_kl.png`
+- 主实现 learning package：[`main_smoke/index.html`](main_smoke/index.html)
+- r2 Proprio learning package：[`r2_proprio_smoke/index.html`](r2_proprio_smoke/index.html)
+- r2 Vision learning package：[`r2_vision_smoke/index.html`](r2_vision_smoke/index.html)
 
 ## 7. r2dreamer 接口检查
 

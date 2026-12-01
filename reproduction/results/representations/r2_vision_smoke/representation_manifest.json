@@ -1,0 +1,291 @@
+{
+  "arrays": {
+    "action": {
+      "dtype": "float32",
+      "shape": [
+        20,
+        6
+      ]
+    },
+    "action_logprob": {
+      "dtype": "float32",
+      "shape": [
+        20
+      ]
+    },
+    "action_sensitivity_feature": {
+      "dtype": "float32",
+      "shape": [
+        20,
+        6,
+        2
+      ]
+    },
+    "action_sensitivity_reward": {
+      "dtype": "float32",
+      "shape": [
+        20,
+        6,
+        2
+      ]
+    },
+    "action_sensitivity_value": {
+      "dtype": "float32",
+      "shape": [
+        20,
+        6,
+        2
+      ]
+    },
+    "continuation_pred": {
+      "dtype": "float32",
+      "shape": [
+        20
+      ]
+    },
+    "deter": {
+      "dtype": "float32",
+      "shape": [
+        20,
+        2048
+      ]
+    },
+    "discount": {
+      "dtype": "float32",
+      "shape": [
+        20
+      ]
+    },
+    "feat": {
+      "dtype": "float32",
+      "shape": [
+        20,
+        2560
+      ]
+    },
+    "is_first": {
+      "dtype": "bool",
+      "shape": [
+        20
+      ]
+    },
+    "is_last": {
+      "dtype": "bool",
+      "shape": [
+        20
+      ]
+    },
+    "is_terminal": {
+      "dtype": "bool",
+      "shape": [
+        20
+      ]
+    },
+    "observation_image": {
+      "dtype": "uint8",
+      "shape": [
+        20,
+        64,
+        64,
+        3
+      ]
+    },
+    "open_loop_mse_by_horizon": {
+      "dtype": "float32",
+      "shape": [
+        4
+      ]
+    },
+    "open_loop_prediction": {
+      "dtype": "float32",
+      "shape": [
+        20,
+        64,
+        64,
+        3
+      ]
+    },
+    "open_loop_reward_mse_by_horizon": {
+      "dtype": "float32",
+      "shape": [
+        4
+      ]
+    },
+    "post.logit": {
+      "dtype": "float32",
+      "shape": [
+        20,
+        32,
+        16
+      ]
+    },
+    "post.prob": {
+      "dtype": "float32",
+      "shape": [
+        20,
+        32,
+        16
+      ]
+    },
+    "post.stoch": {
+      "dtype": "float32",
+      "shape": [
+        20,
+        512
+      ]
+    },
+    "posterior_prior_kl_by_horizon": {
+      "dtype": "float32",
+      "shape": [
+        4
+      ]
+    },
+    "prior.logit": {
+      "dtype": "float32",
+      "shape": [
+        20,
+        32,
+        16
+      ]
+    },
+    "prior.prob": {
+      "dtype": "float32",
+      "shape": [
+        20,
+        32,
+        16
+      ]
+    },
+    "prior.stoch": {
+      "dtype": "float32",
+      "shape": [
+        20,
+        512
+      ]
+    },
+    "reconstruction_image": {
+      "dtype": "float32",
+      "shape": [
+        20,
+        64,
+        64,
+        3
+      ]
+    },
+    "reconstruction_mse": {
+      "dtype": "float64",
+      "shape": [
+        20
+      ]
+    },
+    "reward": {
+      "dtype": "float32",
+      "shape": [
+        20
+      ]
+    },
+    "reward_pred": {
+      "dtype": "float32",
+      "shape": [
+        20
+      ]
+    },
+    "value": {
+      "dtype": "float32",
+      "shape": [
+        20
+      ]
+    }
+  },
+  "calibration_rows": 30,
+  "checkpoint": "artifacts/smoke/r2dreamer-20261201-vision-walker-walk-s0-test2/latest.pt",
+  "columns": [
+    "episode/eval_length",
+    "episode/eval_score",
+    "episode/length",
+    "episode/score",
+    "fps/fps",
+    "step",
+    "train/opt/updates"
+  ],
+  "domain": "dmc_vision",
+  "episodes": 1,
+  "implementation": "r2dreamer",
+  "learning_artifact": true,
+  "metrics": [
+    "effective_rank",
+    "stable_rank",
+    "post_entropy_mean",
+    "prior_entropy_mean",
+    "dead_fraction",
+    "kl_mean",
+    "deter_mean",
+    "deter_std",
+    "deter_norm_mean",
+    "stoch_mean",
+    "stoch_std",
+    "stoch_norm_mean",
+    "action_mean",
+    "action_std",
+    "action_abs_mean",
+    "action_saturation",
+    "action_smoothness",
+    "action_sensitivity_feature_mean",
+    "action_sensitivity_reward_abs_mean",
+    "action_sensitivity_value_abs_mean",
+    "reward_mae",
+    "reward_correlation",
+    "continuation_brier",
+    "value_mae",
+    "value_correlation",
+    "one_step_bellman_residual",
+    "reconstruction_mse_mean",
+    "open_loop_reward_mse_h1",
+    "open_loop_reward_mse_h5",
+    "open_loop_reward_mse_h15",
+    "open_loop_reward_mse_h45",
+    "posterior_prior_kl_h1",
+    "posterior_prior_kl_h5",
+    "posterior_prior_kl_h15",
+    "posterior_prior_kl_h45"
+  ],
+  "outputs": [
+    "metrics.csv",
+    "calibration.csv",
+    "checkpoint_metric_heatmap.csv",
+    "latent_dimension_stats.csv",
+    "representation_report.md",
+    "representation_report.html",
+    "index.html",
+    "plots/feature_pca.png",
+    "plots/posterior_prior_kl.png",
+    "plots/latent_norms.png",
+    "plots/code_usage.png",
+    "plots/prediction_curves.png",
+    "plots/calibration.png",
+    "plots/action_curves.png",
+    "plots/action_sensitivity.png",
+    "plots/open_loop_horizons.png",
+    "plots/reconstruction_mse.png",
+    "plots/vision_reconstruction.png",
+    "training_metrics.csv",
+    "plots/training_health.png"
+  ],
+  "paper_comparison": false,
+  "rows": 6,
+  "seed": 0,
+  "task": "dmc_walker_walk",
+  "training_metrics": {
+    "columns": [
+      "episode/eval_length",
+      "episode/eval_score",
+      "episode/length",
+      "episode/score",
+      "fps/fps",
+      "step",
+      "train/opt/updates"
+    ],
+    "rows": 6,
+    "source": "artifacts/smoke/r2dreamer-20261201-vision-walker-walk-s0-test2/metrics.jsonl"
+  }
+}

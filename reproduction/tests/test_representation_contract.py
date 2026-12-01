@@ -24,6 +24,7 @@ R2_RESULT_MANIFEST_PATH = RESULT_MANIFEST_PATH.with_name(
 R2_VISION_MANIFEST_PATH = RESULT_MANIFEST_PATH.with_name(
     "r2_vision_smoke_interface_manifest.json"
 )
+RESULT_PACKAGE_ROOT = RESULT_MANIFEST_PATH.parent
 
 
 def load_module(name: str, path: Path):
@@ -168,6 +169,15 @@ def test_r2_vision_manifest_records_image_and_open_loop_contracts():
     assert manifest["arrays"]["reconstruction_image"]["dtype"] == "float32"
     assert manifest["arrays"]["open_loop_mse_by_horizon"]["shape"] == [4]
     assert manifest["paper_comparison"] is False
+
+
+def test_tracked_representation_packages_have_entrypoints():
+    for package in ("main_smoke", "r2_proprio_smoke", "r2_vision_smoke"):
+        root = RESULT_PACKAGE_ROOT / package
+        assert (root / "index.html").is_file()
+        assert (root / "metrics.csv").is_file()
+        assert (root / "representation_manifest.json").is_file()
+        assert (root / "plots" / "feature_pca.png").is_file()
 
 
 def test_episode_recorder_returns_numpy_arrays_and_metadata():
