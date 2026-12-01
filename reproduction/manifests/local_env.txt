@@ -80,5 +80,5 @@ vcs-versioning==2.6.0
 werkzeug==3.1.9
 wrapt==2.5.2
 MUJOCO_GL=osmesa
-OSMesa_LIBRARY_PATH=/tmp/dreamer-osmesa/root/usr/lib/x86_64-linux-gnu
+OSMesa_LIBRARY_PATH=/home/bubble/水下机器人/开源复现/dreamerV3/.local_deps/osmesa/usr/lib/x86_64-linux-gnu
 dm_control_render_smoke=PASS (64x64x3 uint8, finite)

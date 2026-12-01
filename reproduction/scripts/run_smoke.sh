@@ -8,7 +8,7 @@ cd "$repo_root"
 
 run_id="${RUN_ID:-20261130-smoke-proprio-walker-walk-s0}"
 run_dir="${RUN_DIR:-$repo_root/artifacts/smoke/$run_id}"
-osmesa_lib_dir="${DREAMER_OSMESA_LIB_DIR:-/tmp/dreamer-osmesa/root/usr/lib/x86_64-linux-gnu}"
+osmesa_lib_dir="${DREAMER_OSMESA_LIB_DIR:-$repo_root/.local_deps/osmesa/usr/lib/x86_64-linux-gnu}"
 
 if [[ -e "$run_dir" ]] && [[ -n "$(find "$run_dir" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
   echo "refusing to reuse non-empty run dir: $run_dir" >&2
