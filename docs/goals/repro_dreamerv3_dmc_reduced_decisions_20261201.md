@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-01<br>
 **Parent**: `repro_dreamerv3_dmc_reduced_1seed_20261201.md`<br>
-**Status**: `D1_DECIDED / D2_DECIDED / D3_DECIDED / D4_DECIDED / D5_DECIDED / D6_DECIDED / D7_PENDING`
+**Status**: `D1_DECIDED / D2_DECIDED / D3_DECIDED / D4_DECIDED / D5_DECIDED / D6_DECIDED / D7_DECIDED / D8_PENDING`
 
 本文件逐项记录会影响实验范围、结论强度、运行时间或数据保留的决定。每次只讨论一项；
 用户确认后再把该项从 `PENDING` 改为 `DECIDED`，并同步到主 Goal 文档。
@@ -29,7 +29,7 @@
 | D4 | checkpoint/日志保留策略 | 全部保留，清理前需用户批准 | `DECIDED` |
 | D5 | 失败与 stall 处理策略 | 同配置补一次；60 分钟 stall；Gate 两败进入 research | `DECIDED` |
 | D6 | 判定阈值与结论标签 | Proprio ≥795.6、Vision ≥816.85 | `DECIDED` |
-| D7 | 远端 branch push 权限 | 每次 push 单独确认 | `PENDING` |
+| D7 | 远端 branch push 权限 | 自动推送到用户 GitHub copy | `DECIDED` |
 | D8 | 最终学习包范围 | Walker main/r2 双域 + main Cheetah final | `PENDING` |
 
 ## D1：任务覆盖
@@ -112,3 +112,15 @@ screen 和 reduced formal，不能伪装为独立复验。
 - 缺数据或 NaN/Inf：`INVALID_INCOMPLETE_EVAL`；
 - 无法补齐的运行崩溃：`FAILED_RUNTIME`；
 - 两实现只有 seed 0，比较标签固定为 `INCONCLUSIVE_NO_SEED_VARIANCE`。
+
+## D7：代码推送
+
+`DECIDED (2026-12-01)`
+
+- 用户指定公开代码副本：
+  `https://github.com/Bubble252/dreamerV3-copy`；
+- 本地 remote 名称：`github`；
+- 推送分支：`repro/dreamerv3-dmc`；
+- 禁止向第三方上游 remote `origin` 推送；
+- 代码和试验记录可自动 commit、push；checkpoint、日志、TensorBoard 和原始
+  `.npz` 不推送。

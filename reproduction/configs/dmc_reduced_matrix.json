@@ -28,6 +28,12 @@
     "mismatch_label": "REDUCED_DATA_MISMATCH",
     "implementation_gap_label": "INCONCLUSIVE_NO_SEED_VARIANCE"
   },
+  "git_policy": {
+    "remote": "github",
+    "repository": "https://github.com/Bubble252/dreamerV3-copy",
+    "branch": "repro/dreamerv3-dmc",
+    "push_to_origin": false
+  },
   "domains": {
     "dmc_proprio": {
       "steps": 500000,

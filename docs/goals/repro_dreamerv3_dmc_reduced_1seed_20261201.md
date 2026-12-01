@@ -147,7 +147,9 @@ git diff --check
 
 - 允许自动 commit；
 - 禁止 `git add -A`；
-- 不自动 push；需要推送时使用 `server` remote，禁止向 `origin` push；
+- 自动 push 到用户指定的 `github` remote：
+  `https://github.com/Bubble252/dreamerV3-copy`；
+- 推送分支为 `repro/dreamerv3-dmc`；禁止向第三方 `origin` push；
 - checkpoint、TensorBoard、视频、日志和原始 `.npz` 留在服务器或 ignored `artifacts/`。
 
 ## 8. 决策记录
@@ -163,6 +165,7 @@ git diff --check
       同一 Gate 两败进入 autoresearch；
 - [x] D6：Proprio 最低 795.6、Vision 最低 816.85；两项都过才标
       `REDUCED_REPRODUCED`；
+- [x] D7：自动推送到 `github/repro/dreamerv3-dmc`，不推第三方 origin；
 - [x] formal 只跑主实现，r2dreamer 只用于 Walker implementation screen；
 - [x] formal seed 固定为 `0`；
 - [x] 保留 `500K/1M`、`envs=16`、`eval_episode_num=10` 和 action repeat 2；
@@ -176,7 +179,7 @@ git diff --check
 
 - [ ] 按决策台账逐项确认 D2–D8。
 - [ ] 是否接受单卡预计约 3.6 天连续占用。
-- [ ] 远端 branch push 是否需要每次确认。
+- [ ] 最终学习包的展示范围。
 
 ### 建议默认项（无异议即可执行）
 

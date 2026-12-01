@@ -92,3 +92,13 @@ def test_reduced_walker_acceptance_thresholds_are_fixed():
         "dmc_proprio": 795.6,
         "dmc_vision": 816.85,
     }
+
+
+def test_reduced_repository_push_policy_targets_user_copy():
+    matrix = load_json(REDUCED_PATH)
+    policy = matrix["git_policy"]
+
+    assert policy["remote"] == "github"
+    assert policy["repository"] == "https://github.com/Bubble252/dreamerV3-copy"
+    assert policy["branch"] == "repro/dreamerv3-dmc"
+    assert policy["push_to_origin"] is False
