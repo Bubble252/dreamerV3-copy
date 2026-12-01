@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-01<br>
 **Parent**: `repro_dreamerv3_dmc_reduced_1seed_20261201.md`<br>
-**Status**: `D1_DECIDED / D2_DECIDED / D3_DECIDED / D4_DECIDED / D5_PENDING`
+**Status**: `D1_DECIDED / D2_DECIDED / D3_DECIDED / D4_DECIDED / D5_DECIDED / D6_PENDING`
 
 本文件逐项记录会影响实验范围、结论强度、运行时间或数据保留的决定。每次只讨论一项；
 用户确认后再把该项从 `PENDING` 改为 `DECIDED`，并同步到主 Goal 文档。
@@ -27,7 +27,7 @@
 | D2 | screen 与 formal 是否复用 run | 复用主实现 screen，标记 `screen_and_formal` | `DECIDED` |
 | D3 | 4 个 Walker screen 后是否停下复核 | 自动验证并生成结果，异常才停 | `DECIDED` |
 | D4 | checkpoint/日志保留策略 | 全部保留，清理前需用户批准 | `DECIDED` |
-| D5 | 失败与 stall 处理策略 | 同配置补一次；Gate 连续失败两次进入 research | `PENDING` |
+| D5 | 失败与 stall 处理策略 | 同配置补一次；60 分钟 stall；Gate 两败进入 research | `DECIDED` |
 | D6 | 判定阈值与结论标签 | 使用已冻结的 reduced thresholds 和 `REDUCED_*` 标签 | `PENDING` |
 | D7 | 远端 branch push 权限 | 每次 push 单独确认 | `PENDING` |
 | D8 | 最终学习包范围 | Walker main/r2 双域 + main Cheetah final | `PENDING` |
@@ -89,3 +89,14 @@ screen 和 reduced formal，不能伪装为独立复验。
 - Git 只提交小型 manifest、summary、图和报告；
 - 最终完成后生成 SHA-256 清单；
 - 任何删除或压缩操作必须先取得用户批准。
+
+## D5：失败与 stall
+
+`DECIDED (2026-12-01)`
+
+- 原失败 run 保留，不覆盖；
+- 只补缺失 cell，使用原 config、task、seed、预算和评价协议；
+- 每个 cell 最多同配置补跑一次；
+- 60 分钟没有新 metric 标记 `runtime stall`；
+- 同一 Gate 连续失败两次进入 Research Contract 的 autoresearch；
+- 禁止通过换 seed、加预算或修改评价阈值来救结果。

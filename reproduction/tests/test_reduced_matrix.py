@@ -71,3 +71,12 @@ def test_reduced_artifacts_require_explicit_cleanup_approval():
     matrix = load_json(REDUCED_PATH)
 
     assert matrix["retention_policy"] == "KEEP_UNTIL_USER_APPROVAL"
+
+
+def test_reduced_failure_policy_is_explicit():
+    matrix = load_json(REDUCED_PATH)
+
+    assert matrix["failure_policy"]["same_config_retries"] == 1
+    assert matrix["failure_policy"]["retry_policy"] == "MISSING_CELLS_ONLY"
+    assert matrix["failure_policy"]["stall_after_seconds"] == 3600
+    assert matrix["failure_policy"]["autoresearch_after_gate_failures"] == 2
