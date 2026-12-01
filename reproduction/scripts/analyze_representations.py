@@ -166,6 +166,22 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
         for row in rows:
             writer.writerow({"path": row["path"], **{key: row[key] for key in scalar_fields}})
 
+    heatmap_fields = ["checkpoint", "episode", "domain", "task", *scalar_fields]
+    with (root / "checkpoint_metric_heatmap.csv").open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=heatmap_fields)
+        writer.writeheader()
+        for record, row in zip(records, rows):
+            metadata = record["metadata"]
+            writer.writerow(
+                {
+                    "checkpoint": Path(row["path"]).parent.name,
+                    "episode": metadata.get("episode"),
+                    "domain": metadata.get("domain"),
+                    "task": metadata.get("task"),
+                    **{key: row[key] for key in scalar_fields},
+                }
+            )
+
     calibration_rows = []
     for record in records:
         arrays = record["arrays"]
@@ -260,12 +276,44 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
             f"{Path(row['path']).name}: effective_rank={row['effective_rank']:.3f}, "
             f"kl_mean={row['kl_mean']:.6f}, dead_fraction={row['dead_fraction']:.3f}"
         )
-    report.extend(["```", "", "![PCA](plots/feature_pca.png)", "", "![KL](plots/posterior_prior_kl.png)", ""])
+    report.extend(
+        [
+            "```",
+            "",
+            "`calibration.csv` 按预测分位 bin 汇总 reward、continuation 与 value 的"
+            "预测均值、目标均值和 MAE；它用于检查可靠性，不证明因果。",
+            "",
+            "![PCA](plots/feature_pca.png)",
+            "",
+            "![KL](plots/posterior_prior_kl.png)",
+            "",
+        ]
+    )
     (root / "representation_report.md").write_text("\n".join(report))
     (root / "representation_report.html").write_text(
         "<html><body><pre>"
         + html.escape("\n".join(report))
         + "</pre><img src='plots/feature_pca.png'><img src='plots/posterior_prior_kl.png'></body></html>"
+    )
+    (root / "index.html").write_text(
+        "\n".join(
+            [
+                "<!doctype html><html><head><meta charset='utf-8'>",
+                "<title>DreamerV3 representation diagnostics</title></head><body>",
+                "<h1>DreamerV3 中间表征学习包</h1>",
+                "<p>学习诊断，不是论文复现结论。</p>",
+                "<ul>",
+                "<li><a href='representation_report.md'>中文报告</a></li>",
+                "<li><a href='metrics.csv'>episode metrics</a></li>",
+                "<li><a href='checkpoint_metric_heatmap.csv'>checkpoint heatmap data</a></li>",
+                "<li><a href='calibration.csv'>calibration bins</a></li>",
+                "<li><a href='plots/feature_pca.png'>feature PCA</a></li>",
+                "<li><a href='plots/posterior_prior_kl.png'>posterior-prior KL</a></li>",
+                "</ul>",
+                "<iframe src='representation_report.html' style='width:100%;height:70vh'></iframe>",
+                "</body></html>",
+            ]
+        )
     )
     manifest = {
         "episodes": len(records),
@@ -276,8 +324,10 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
         "outputs": [
             "metrics.csv",
             "calibration.csv",
+            "checkpoint_metric_heatmap.csv",
             "representation_report.md",
             "representation_report.html",
+            "index.html",
             "plots/feature_pca.png",
             "plots/posterior_prior_kl.png",
         ],

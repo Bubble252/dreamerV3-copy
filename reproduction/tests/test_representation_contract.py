@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy.linalg import helmert
+from scipy.special import softmax
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -155,3 +156,51 @@ def test_prepare_array_flattens_stochastic_state_to_contract_shape():
 
     assert prepared.shape == (2, 1024)
     assert prepared.dtype == np.float32
+
+
+def test_analysis_writes_learning_package_deliverables(tmp_path):
+    analyze = load_analyze()
+    steps = 6
+    logits = np.zeros((steps, 32, 32), dtype=np.float32)
+    logits[:, :, 0] = 2.0
+    probabilities = softmax(logits, axis=-1)
+    arrays = {
+        "post.logit": logits,
+        "post.prob": probabilities,
+        "post.stoch": np.random.default_rng(0).normal(size=(steps, 1024)).astype(np.float32),
+        "prior.logit": logits,
+        "prior.prob": probabilities,
+        "prior.stoch": np.random.default_rng(1).normal(size=(steps, 1024)).astype(np.float32),
+        "deter": np.random.default_rng(2).normal(size=(steps, 512)).astype(np.float32),
+        "feat": np.random.default_rng(3).normal(size=(steps, 1536)).astype(np.float32),
+        "action": np.linspace(-1, 1, steps * 3, dtype=np.float32).reshape(steps, 3),
+        "action_logprob": np.linspace(-1, 0, steps, dtype=np.float32),
+        "reward": np.linspace(0, 1, steps, dtype=np.float32),
+        "discount": np.ones(steps, dtype=np.float32),
+        "reward_pred": np.linspace(0.1, 0.9, steps, dtype=np.float32),
+        "continuation_pred": np.full(steps, 0.9, dtype=np.float32),
+        "value": np.linspace(0, 2, steps, dtype=np.float32),
+        "is_first": np.array([True] + [False] * (steps - 1)),
+        "is_last": np.array([False] * (steps - 1) + [True]),
+        "is_terminal": np.zeros(steps, dtype=bool),
+    }
+    record = {
+        "path": tmp_path / "episode_00.npz",
+        "arrays": arrays,
+        "metadata": {
+            "episode": 0,
+            "steps": steps,
+            "task": "dmc_walker_walk",
+            "domain": "dmc_proprio",
+        },
+    }
+
+    manifest = analyze.write_outputs(tmp_path, [record])
+
+    assert (tmp_path / "metrics.csv").is_file()
+    assert (tmp_path / "calibration.csv").is_file()
+    assert (tmp_path / "checkpoint_metric_heatmap.csv").is_file()
+    assert (tmp_path / "representation_report.md").is_file()
+    assert (tmp_path / "representation_report.html").is_file()
+    assert (tmp_path / "index.html").is_file()
+    assert manifest["paper_comparison"] is False
