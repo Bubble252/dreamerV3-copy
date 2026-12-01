@@ -2,6 +2,10 @@
   "schema_version": 1,
   "date": "2026-12-01",
   "seed": 0,
+  "run_root": "/data/yhx/underwater-robotics/runs/dreamerv3-torch/20261201-screen",
+  "checkpoint_root": "/data/yhx/underwater-robotics/checkpoints/dreamerv3-torch/20261201-screen",
+  "exclusive_gpu": 2,
+  "attempt_manifest": "reproduction/manifests/screen/attempts.yaml",
   "implementations": [
     {
       "name": "dreamerv3-torch",

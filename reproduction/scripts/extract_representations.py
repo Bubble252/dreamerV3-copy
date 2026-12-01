@@ -437,6 +437,7 @@ def extract_episode(
         "policy": "eval_mode",
         "task": config.task,
         "domain": domain,
+        "implementation": "dreamerv3-torch",
     }
     arrays = recorder.finalize()
     arrays.update(open_loop_diagnostics(agent, arrays, [1, 5, 15, 45]))

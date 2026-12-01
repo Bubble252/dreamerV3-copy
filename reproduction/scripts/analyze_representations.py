@@ -386,12 +386,29 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
     features = np.concatenate([record["arrays"]["feat"] for record in records], axis=0)
     centered = features - features.mean(axis=0, keepdims=True)
     _, _, vh = np.linalg.svd(centered, full_matrices=False)
-    projection = centered @ vh[:2].T
     plt.figure(figsize=(7, 5))
-    plt.scatter(projection[:, 0], projection[:, 1], s=8, alpha=0.7)
+    offset = 0
+    for record in records:
+        count = len(record["arrays"]["feat"])
+        projection = centered[offset : offset + count] @ vh[:2].T
+        offset += count
+        implementation = record["metadata"].get(
+            "implementation", "dreamerv3-torch"
+        )
+        checkpoint = Path(record["path"]).parent.name
+        label = f"{implementation}:{checkpoint}"
+        plt.plot(projection[:, 0], projection[:, 1], linewidth=0.6, alpha=0.5)
+        plt.scatter(
+            projection[:, 0],
+            projection[:, 1],
+            s=8,
+            alpha=0.7,
+            label=label,
+        )
     plt.xlabel("PC 1")
     plt.ylabel("PC 2")
     plt.title("Dreamer feature PCA")
+    plt.legend(fontsize=7)
     plt.tight_layout()
     plt.savefig(plots / "feature_pca.png", dpi=160)
     plt.close()
