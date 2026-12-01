@@ -201,6 +201,7 @@ def test_analysis_writes_learning_package_deliverables(tmp_path):
         "action_sensitivity_reward": np.zeros((steps, 3, 2), dtype=np.float32),
         "action_sensitivity_value": np.zeros((steps, 3, 2), dtype=np.float32),
         "open_loop_reward_mse_by_horizon": np.zeros(4, dtype=np.float32),
+        "posterior_prior_kl_by_horizon": np.zeros(4, dtype=np.float32),
     }
     record = {
         "path": tmp_path / "episode_00.npz",

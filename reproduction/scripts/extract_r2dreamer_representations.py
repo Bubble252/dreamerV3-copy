@@ -173,11 +173,13 @@ def open_loop_diagnostics(
     steps = len(actions)
     reward_errors = []
     image_errors = []
+    kl_values = []
     next_images: list[np.ndarray] = []
     stoch_shape = arrays["post.logit"].shape[1:]
     for horizon in horizons:
         rewards = []
         images = []
+        kls = []
         for start in range(max(0, steps - horizon)):
             stoch = torch.as_tensor(
                 arrays["post.stoch"][start].reshape(stoch_shape)[None],
@@ -195,6 +197,20 @@ def open_loop_diagnostics(
             rewards.append(
                 abs(predicted_reward - float(arrays["reward"][start + horizon]))
             )
+            prior_logit = agent._frozen_rssm._img_net(deter)
+            predicted_prob = to_numpy(torch.softmax(prior_logit[0], dim=-1))
+            target_prob = arrays["post.prob"][start + horizon]
+            kls.append(
+                float(
+                    np.sum(
+                        target_prob
+                        * (
+                            np.log(np.clip(target_prob, 1e-8, 1.0))
+                            - np.log(np.clip(predicted_prob, 1e-8, 1.0))
+                        )
+                    )
+                )
+            )
             if "observation_image" in arrays:
                 predicted_image = to_numpy(
                     agent.decoder(stoch, deter)["image"].mode()[0]
@@ -208,10 +224,12 @@ def open_loop_diagnostics(
         reward_errors.append(float(np.mean(rewards)) if rewards else float("nan"))
         if "observation_image" in arrays:
             image_errors.append(float(np.mean(images)) if images else float("nan"))
+        kl_values.append(float(np.mean(kls)) if kls else float("nan"))
     result = {
         "open_loop_reward_mse_by_horizon": np.asarray(
             reward_errors, dtype=np.float32
-        )
+        ),
+        "posterior_prior_kl_by_horizon": np.asarray(kl_values, dtype=np.float32),
     }
     if "observation_image" in arrays:
         result["open_loop_mse_by_horizon"] = np.asarray(

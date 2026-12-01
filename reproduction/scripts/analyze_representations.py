@@ -167,6 +167,11 @@ def episode_metrics(record: dict[str, Any]) -> dict[str, Any]:
             HORIZONS, arrays["open_loop_reward_mse_by_horizon"]
         ):
             metrics[f"open_loop_reward_mse_h{horizon}"] = float(value)
+    if "posterior_prior_kl_by_horizon" in arrays:
+        for horizon, value in zip(
+            HORIZONS, arrays["posterior_prior_kl_by_horizon"]
+        ):
+            metrics[f"posterior_prior_kl_h{horizon}"] = float(value)
     return metrics
 
 
@@ -396,6 +401,15 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
             axis = plt.gca().twinx()
             axis.plot(HORIZONS, image_errors, marker="s", color="tab:orange")
             axis.set_ylabel("image MSE")
+        if "posterior_prior_kl_by_horizon" in records[0]["arrays"]:
+            kl_values = np.mean(
+                [
+                    record["arrays"]["posterior_prior_kl_by_horizon"]
+                    for record in records
+                ],
+                axis=0,
+            )
+            plt.plot(HORIZONS, kl_values, marker="^", label="posterior-prior KL")
         plt.xlabel("open-loop horizon")
         plt.ylabel("reward absolute error")
         plt.xticks(HORIZONS)
