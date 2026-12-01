@@ -34,6 +34,8 @@
     "branch": "repro/dreamerv3-dmc",
     "push_to_origin": false
   },
+  "representation_scope": ["dmc_walker_walk"],
+  "include_cheetah_representation": false,
   "domains": {
     "dmc_proprio": {
       "steps": 500000,

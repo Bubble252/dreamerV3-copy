@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-01<br>
 **Parent**: `repro_dreamerv3_dmc_reduced_1seed_20261201.md`<br>
-**Status**: `D1_DECIDED / D2_DECIDED / D3_DECIDED / D4_DECIDED / D5_DECIDED / D6_DECIDED / D7_DECIDED / D8_PENDING`
+**Status**: `D1_DECIDED / D2_DECIDED / D3_DECIDED / D4_DECIDED / D5_DECIDED / D6_DECIDED / D7_DECIDED / D8_DECIDED / D9_PENDING`
 
 本文件逐项记录会影响实验范围、结论强度、运行时间或数据保留的决定。每次只讨论一项；
 用户确认后再把该项从 `PENDING` 改为 `DECIDED`，并同步到主 Goal 文档。
@@ -30,7 +30,7 @@
 | D5 | 失败与 stall 处理策略 | 同配置补一次；60 分钟 stall；Gate 两败进入 research | `DECIDED` |
 | D6 | 判定阈值与结论标签 | Proprio ≥795.6、Vision ≥816.85 | `DECIDED` |
 | D7 | 远端 branch push 权限 | 自动推送到用户 GitHub copy | `DECIDED` |
-| D8 | 最终学习包范围 | Walker main/r2 双域 + main Cheetah final | `PENDING` |
+| D8 | 最终学习包范围 | 仅 Walker main/r2 双域 | `DECIDED` |
 
 ## D1：任务覆盖
 
@@ -144,6 +144,20 @@ screen 和 reduced formal，不能伪装为独立复验。
 - 同一任务在 Proprio/Vision 下的表征差异；
 - 主实现与 r2dreamer 的实现差异；
 - 训练早/中/晚期的 PCA、KL、code usage、open-loop 和 action sensitivity 变化。
+
+### 用户决定
+
+`DECIDED (2026-12-01): Walker only; no additional Cheetah training`
+
+## D9：无人值守运行窗口
+
+按当前实测速度，剩余 4-run reduced screen/formal 约需 3.3–3.6 天。需要确认 GPU 2
+是否允许队列连续占用该时长，以及是否允许故障后自动按 D5 补缺失 cell。
+
+### 推荐
+
+允许连续占用到全部 4 个 run 完成；保留自动 progress、stall 和失败记录，
+不需要每天人工确认。
 
 ### 用户决定
 

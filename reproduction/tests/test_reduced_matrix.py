@@ -102,3 +102,10 @@ def test_reduced_repository_push_policy_targets_user_copy():
     assert policy["repository"] == "https://github.com/Bubble252/dreamerV3-copy"
     assert policy["branch"] == "repro/dreamerv3-dmc"
     assert policy["push_to_origin"] is False
+
+
+def test_reduced_representation_scope_is_walker_only():
+    matrix = load_json(REDUCED_PATH)
+
+    assert matrix["representation_scope"] == ["dmc_walker_walk"]
+    assert matrix["include_cheetah_representation"] is False
