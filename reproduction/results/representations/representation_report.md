@@ -126,3 +126,7 @@ Vision 接口另用本地 200-step r2dreamer smoke 验证：固定 20-step episo
 `observation_image [20,64,64,3] uint8`、`reconstruction_image [20,64,64,3] float32`、
 horizon open-loop MSE 和原图/重建图。200-step 模型重建仍然模糊，仅证明图像链路可用，
 不能用于判断视觉世界模型质量。
+
+当前主实现和 r2dreamer 的 `metrics.jsonl` 都没有单独的 AGC clip fraction 字段，因此
+训练健康报告标记 `TELEMETRY_MISSING: agc_clip_fraction`。已有 loss、gradient norm、
+KL、entropy、update count、dataset size 和 FPS 均原样汇总，不为该缺失字段修改训练核心。
