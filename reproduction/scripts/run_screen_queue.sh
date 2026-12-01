@@ -27,10 +27,13 @@ log() {
 
 wait_for_gpu() {
   while true; do
-    local pids jobs="" pid command cwd
+    local pids jobs="" pid command cwd visible
     pids="$(nvidia-smi -i "$gpu" --query-compute-apps=pid --format=csv,noheader)"
     while read -r pid command; do
       [[ "$command" == *dreamer.py* || "$command" == *train.py* ]] || continue
+      visible="$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null |
+        sed -n 's/^CUDA_VISIBLE_DEVICES=//p')"
+      [[ "$visible" == "$gpu" ]] || continue
       cwd="$(readlink -f "/proc/$pid/cwd" 2>/dev/null || true)"
       if [[ "$cwd" == "$worktree" || "$cwd" == "$r2_root" ]]; then
         jobs+="$pid "
