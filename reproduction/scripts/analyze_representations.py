@@ -195,8 +195,14 @@ def episode_metrics(record: dict[str, Any]) -> dict[str, Any]:
         "prior_entropy_mean": float(prior["entropy"].mean()),
         "dead_fraction": post["dead_fraction"],
         "kl_mean": float(kl.mean()),
+        "deter_mean": float(arrays["deter"].mean()),
+        "deter_std": float(arrays["deter"].std()),
         "deter_norm_mean": float(np.linalg.norm(arrays["deter"], axis=-1).mean()),
+        "stoch_mean": float(arrays["post.stoch"].mean()),
+        "stoch_std": float(arrays["post.stoch"].std()),
         "stoch_norm_mean": float(np.linalg.norm(arrays["post.stoch"], axis=-1).mean()),
+        "action_mean": float(arrays["action"].mean()),
+        "action_std": float(arrays["action"].std()),
         "action_abs_mean": float(np.abs(arrays["action"]).mean()),
         "action_saturation": float((np.abs(arrays["action"]) >= 0.99).mean()),
         "action_smoothness": float(
@@ -212,11 +218,44 @@ def episode_metrics(record: dict[str, Any]) -> dict[str, Any]:
             np.abs(arrays["action_sensitivity_value"]).mean()
         ),
         "reward_mae": float(np.abs(arrays["reward_pred"] - arrays["reward"]).mean()),
+        "reward_correlation": float(
+            np.corrcoef(arrays["reward_pred"], arrays["reward"])[0, 1]
+        )
+        if len(arrays["reward"]) > 1
+        and np.std(arrays["reward_pred"]) > 0
+        and np.std(arrays["reward"]) > 0
+        else 0.0,
+        "continuation_brier": float(
+            np.mean(
+                (
+                    arrays["continuation_pred"]
+                    - (1.0 - arrays["is_terminal"].astype(np.float32))
+                )
+                ** 2
+            )
+        ),
         "value_mae": float(np.abs(arrays["value"] - returns).mean()),
         "value_correlation": float(
             np.corrcoef(arrays["value"], returns)[0, 1]
         )
-        if len(returns) > 1 and np.std(arrays["value"]) > 0
+        if (
+            len(returns) > 1
+            and np.std(arrays["value"]) > 0
+            and np.std(returns) > 0
+        )
+        else 0.0,
+        "one_step_bellman_residual": float(
+            np.mean(
+                np.abs(
+                    arrays["value"][:-1]
+                    - (
+                        arrays["reward"][:-1]
+                        + arrays["discount"][:-1] * arrays["value"][1:]
+                    )
+                )
+            )
+        )
+        if len(returns) > 1
         else 0.0,
         "kl": kl,
         "returns": returns,
@@ -271,6 +310,31 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
                     **{key: row[key] for key in scalar_fields},
                 }
             )
+
+    with (root / "latent_dimension_stats.csv").open("w", newline="") as handle:
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=["path", "array", "dimension", "mean", "std", "min", "max"],
+        )
+        writer.writeheader()
+        for record in records:
+            for name in ("deter", "post.stoch", "feat"):
+                values = np.asarray(record["arrays"][name]).reshape(
+                    len(record["arrays"][name]), -1
+                )
+                for dimension in range(values.shape[1]):
+                    column = values[:, dimension]
+                    writer.writerow(
+                        {
+                            "path": record["path"],
+                            "array": name,
+                            "dimension": dimension,
+                            "mean": float(column.mean()),
+                            "std": float(column.std()),
+                            "min": float(column.min()),
+                            "max": float(column.max()),
+                        }
+                    )
 
     calibration_rows = []
     for record in records:
@@ -601,6 +665,7 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
             "metrics.csv",
             "calibration.csv",
             "checkpoint_metric_heatmap.csv",
+            "latent_dimension_stats.csv",
             "representation_report.md",
             "representation_report.html",
             "index.html",

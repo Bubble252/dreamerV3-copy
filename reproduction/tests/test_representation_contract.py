@@ -252,6 +252,7 @@ def test_analysis_writes_learning_package_deliverables(tmp_path):
     assert (tmp_path / "metrics.csv").is_file()
     assert (tmp_path / "calibration.csv").is_file()
     assert (tmp_path / "checkpoint_metric_heatmap.csv").is_file()
+    assert (tmp_path / "latent_dimension_stats.csv").is_file()
     assert (tmp_path / "representation_report.md").is_file()
     assert (tmp_path / "representation_report.html").is_file()
     assert (tmp_path / "index.html").is_file()
