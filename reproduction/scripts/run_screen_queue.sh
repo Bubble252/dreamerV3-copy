@@ -12,6 +12,7 @@ main_python="${MAIN_PYTHON:?set MAIN_PYTHON}"
 r2_python="${R2_PYTHON:?set R2_PYTHON}"
 gpu="${SCREEN_GPU:?set SCREEN_GPU to one audited free GPU}"
 profile="${SCREEN_PROFILE:-full}"
+monitor_timeout_seconds="${SCREEN_MONITOR_TIMEOUT_SECONDS:-345600}"
 capture_script="$repo_root/reproduction/scripts/capture_milestone_checkpoints.py"
 
 mkdir -p "$run_root" "$checkpoint_root"
@@ -83,7 +84,7 @@ run_main_cell() {
       --run-dir "$run_dir" \
       --domain "$domain" \
       --output-root "$checkpoint_dir" \
-      --timeout-seconds 86400 \
+      --timeout-seconds "$monitor_timeout_seconds" \
       --tolerance-steps 512 \
       --watch-pid "$train_pid" \
       > "$run_dir/checkpoint_monitor.log" 2>&1 &
@@ -132,7 +133,7 @@ run_r2_cell() {
       --run-dir "$run_dir" \
       --domain "$domain" \
       --output-root "$checkpoint_dir" \
-      --timeout-seconds 86400 \
+      --timeout-seconds "$monitor_timeout_seconds" \
       --tolerance-steps 128 \
       --watch-pid "$train_pid" \
       > "$run_dir/checkpoint_monitor.log" 2>&1 &

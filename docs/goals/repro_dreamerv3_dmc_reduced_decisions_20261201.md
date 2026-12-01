@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-01<br>
 **Parent**: `repro_dreamerv3_dmc_reduced_1seed_20261201.md`<br>
-**Status**: `D1_DECIDED / D2_DECIDED / D3_DECIDED / D4_DECIDED / D5_DECIDED / D6_DECIDED / D7_DECIDED / D8_DECIDED / D9_PENDING`
+**Status**: `D1_DECIDED / D2_DECIDED / D3_DECIDED / D4_DECIDED / D5_DECIDED / D6_DECIDED / D7_DECIDED / D8_DECIDED / D9_DECIDED`
 
 本文件逐项记录会影响实验范围、结论强度、运行时间或数据保留的决定。每次只讨论一项；
 用户确认后再把该项从 `PENDING` 改为 `DECIDED`，并同步到主 Goal 文档。
@@ -161,4 +161,5 @@ screen 和 reduced formal，不能伪装为独立复验。
 
 ### 用户决定
 
-`PENDING`
+`DECIDED (2026-12-01): allow up to 345600 seconds (4 days) of unattended,
+exclusive single-GPU serial execution`

@@ -36,6 +36,12 @@
   },
   "representation_scope": ["dmc_walker_walk"],
   "include_cheetah_representation": false,
+  "unattended_run_policy": {
+    "enabled": true,
+    "serial_single_gpu": true,
+    "continue_after_each_run": true,
+    "max_wall_seconds": 345600
+  },
   "domains": {
     "dmc_proprio": {
       "steps": 500000,

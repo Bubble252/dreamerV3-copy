@@ -109,3 +109,13 @@ def test_reduced_representation_scope_is_walker_only():
 
     assert matrix["representation_scope"] == ["dmc_walker_walk"]
     assert matrix["include_cheetah_representation"] is False
+
+
+def test_reduced_profile_allows_unattended_serial_execution():
+    matrix = load_json(REDUCED_PATH)
+    policy = matrix["unattended_run_policy"]
+
+    assert policy["enabled"] is True
+    assert policy["serial_single_gpu"] is True
+    assert policy["continue_after_each_run"] is True
+    assert policy["max_wall_seconds"] == 345600
