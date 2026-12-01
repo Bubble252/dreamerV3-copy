@@ -121,7 +121,7 @@ def episode_metrics(record: dict[str, Any]) -> dict[str, Any]:
         axis=(1, 2),
     )
     returns = discounted_returns(arrays["reward"], arrays["discount"])
-    return {
+    metrics = {
         "path": str(record["path"]),
         "effective_rank": effective_rank(arrays["feat"].reshape(len(arrays["feat"]), -1)),
         "stable_rank": stable_rank(arrays["feat"]),
@@ -155,6 +155,11 @@ def episode_metrics(record: dict[str, Any]) -> dict[str, Any]:
         "kl": kl,
         "returns": returns,
     }
+    if "reconstruction_mse" in arrays:
+        metrics["reconstruction_mse_mean"] = float(
+            np.asarray(arrays["reconstruction_mse"]).mean()
+        )
+    return metrics
 
 
 def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
@@ -362,6 +367,44 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
     fig.savefig(plots / "action_sensitivity.png", dpi=160)
     plt.close(fig)
 
+    has_vision = all(
+        "reconstruction_image" in record["arrays"] for record in records
+    )
+    if has_vision:
+        plt.figure(figsize=(8, 4))
+        for index, record in enumerate(records):
+            plt.plot(
+                record["arrays"]["reconstruction_mse"],
+                label=f"episode {index}",
+            )
+        plt.xlabel("step")
+        plt.ylabel("reconstruction MSE")
+        plt.legend()
+        plt.tight_layout()
+        plt.savefig(plots / "reconstruction_mse.png", dpi=160)
+        plt.close()
+
+        sample = records[0]["arrays"]
+        indices = np.linspace(
+            0,
+            len(sample["observation_image"]) - 1,
+            min(6, len(sample["observation_image"])),
+        ).astype(int)
+        fig, axes = plt.subplots(2, len(indices), figsize=(2 * len(indices), 4))
+        for column, index in enumerate(indices):
+            axes[0, column].imshow(
+                np.clip(sample["observation_image"][index], 0, 255).astype(np.uint8)
+            )
+            axes[0, column].set_title(f"step {index}")
+            axes[0, column].axis("off")
+            axes[1, column].imshow(
+                np.clip(sample["reconstruction_image"][index], 0.0, 1.0)
+            )
+            axes[1, column].axis("off")
+        fig.tight_layout()
+        fig.savefig(plots / "vision_reconstruction.png", dpi=160)
+        plt.close(fig)
+
     report = [
         "# DreamerV3 中间表征学习报告",
         "",
@@ -448,6 +491,10 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
             "plots/action_sensitivity.png",
         ],
     }
+    if has_vision:
+        manifest["outputs"].extend(
+            ["plots/reconstruction_mse.png", "plots/vision_reconstruction.png"]
+        )
     (root / "representation_manifest.json").write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + "\n"
     )

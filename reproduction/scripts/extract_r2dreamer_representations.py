@@ -176,7 +176,12 @@ def extract_episode(
     env = make_env(config.env, episode_id)
     obs = env.reset()
     state = agent.get_initial_state(1)
-    arrays: dict[str, list[Any]] = {name: [] for name in ARRAY_NAMES}
+    array_names = list(ARRAY_NAMES)
+    if "image" in obs:
+        array_names.extend(
+            ["observation_image", "reconstruction_image", "reconstruction_mse"]
+        )
+    arrays: dict[str, list[Any]] = {name: [] for name in array_names}
     done = False
     step = 0
     while not done and (max_steps is None or step < max_steps):
@@ -243,6 +248,25 @@ def extract_episode(
                     [-0.5, 0.5],
                 )
             )
+            if "image" in batch:
+                reconstruction = agent.decoder(post_stoch, post_deter)["image"].mode()
+                reconstruction_np = to_numpy(reconstruction[0])
+                observation_np = np.asarray(to_numpy(batch["image"][0]))
+                current.update(
+                    {
+                        "observation_image": observation_np,
+                        "reconstruction_image": reconstruction_np,
+                        "reconstruction_mse": float(
+                            np.mean(
+                                (
+                                    reconstruction_np
+                                    - observation_np.astype(np.float32) / 255.0
+                                )
+                                ** 2
+                            )
+                        ),
+                    }
+                )
         for name, value in current.items():
             arrays[name].append(prepare_array(name, value))
         from tensordict import TensorDict

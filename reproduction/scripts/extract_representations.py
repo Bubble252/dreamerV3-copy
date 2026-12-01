@@ -202,32 +202,37 @@ def extract_episode(
 ) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
     import torch
 
-    recorder = EpisodeRecorder(
-        [
-            "post.logit",
-            "post.prob",
-            "post.stoch",
-            "prior.logit",
-            "prior.prob",
-            "prior.stoch",
-            "deter",
-            "feat",
-            "action",
-            "action_logprob",
-            "reward",
-            "discount",
-            "reward_pred",
-            "continuation_pred",
-            "value",
-            "is_first",
-            "is_last",
-            "is_terminal",
-            "action_sensitivity_feature",
-            "action_sensitivity_reward",
-            "action_sensitivity_value",
-        ]
-    )
     obs = env.reset()
+    array_names = [
+        "post.logit",
+        "post.prob",
+        "post.stoch",
+        "prior.logit",
+        "prior.prob",
+        "prior.stoch",
+        "deter",
+        "feat",
+        "action",
+        "action_logprob",
+        "reward",
+        "discount",
+        "reward_pred",
+        "continuation_pred",
+        "value",
+        "is_first",
+        "is_last",
+        "is_terminal",
+        "action_sensitivity_feature",
+        "action_sensitivity_reward",
+        "action_sensitivity_value",
+    ]
+    if "image" in obs:
+        array_names.extend(
+            ["observation_image", "reconstruction_image", "reconstruction_mse"]
+        )
+    recorder = EpisodeRecorder(
+        array_names
+    )
     done = False
     latent = None
     previous_action = None
@@ -301,6 +306,25 @@ def extract_episode(
                     ],
                 )
             )
+            if "image" in processed:
+                reconstruction = agent._wm.heads["decoder"](feat)["image"].mode()
+                reconstruction_np = to_numpy(reconstruction[0])
+                observation_np = np.asarray(obs["image"])
+                arrays.update(
+                    {
+                        "observation_image": observation_np,
+                        "reconstruction_image": reconstruction_np,
+                        "reconstruction_mse": float(
+                            np.mean(
+                                (
+                                    reconstruction_np
+                                    - observation_np.astype(np.float32) / 255.0
+                                )
+                                ** 2
+                            )
+                        ),
+                    }
+                )
             arrays = {
                 name: prepare_array(name, value) for name, value in arrays.items()
             }
