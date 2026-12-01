@@ -1,7 +1,7 @@
 # REPRO-DREAMERV3-DMC-P3P6：完成 r2dreamer 对照、远端 screen、DMC formal 与论文对照
 
 **日期**：2026-11-30<br>
-**状态**：`IN_PROGRESS`<br>
+**状态**：`IN_PROGRESS / PHASE_4_SCREEN_RUNNING`<br>
 **仓库**：`dreamerv3-torch`<br>
 **父 Goal**：`REPRO-DREAMERV3-DMC`
 
@@ -11,7 +11,7 @@ repo: dreamerv3-torch
 status: IN_PROGRESS
 phase: EXECUTION
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 parents:
   - REPRO-DREAMERV3-DMC
 result_doc: reproduction/results/repro_dreamerv3_dmc_result_20261130.md
@@ -74,6 +74,23 @@ autoresearch:
 | 源码状态 | 上游关键文件 hash 未变 |
 
 Phase 2 的 smoke 只证明代码链路可运行，不是论文复现结果。
+
+## 1.1 本次执行进度（2026-12-01）
+
+- [x] Phase 3 矩阵、r2dreamer 快照和双实现 smoke 完成；
+- [x] 8×4090 独立 worktree、两套环境、CUDA/OSMesa 和 Gate 3B 完成；
+- [x] 中间表征基础接口、r2dreamer/Vision 接口和中文 learning package 完成；
+- [x] 8-cell screen 配置、run validator 和 coverage summary 完成；
+- [ ] Gate 4：8 个 screen 尚未完成；
+- [ ] Proprio/Vision formal；
+- [ ] Table 11/12 最终对照。
+
+当前只有物理 GPU 2 完全空闲，其余 7 张均有其他用户 compute process。主实现
+Proprio Walker Walk screen 正使用 GPU 2，独立队列会等待其结束后继续 7 个 screen。
+当前进度保存在
+`/data/yhx/underwater-robotics/runs/dreamerv3-torch/20261201-screen/`。早期两次
+GPU 隔离问题产生的 attempt 已保留并标为 invalid，见
+`reproduction/manifests/screen/attempts.yaml`。
 
 ## 2. 目标与非目标
 
