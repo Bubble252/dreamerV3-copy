@@ -14,6 +14,7 @@ gpu="${SCREEN_GPU:?set SCREEN_GPU to one audited free GPU}"
 profile="${SCREEN_PROFILE:-full}"
 monitor_timeout_seconds="${SCREEN_MONITOR_TIMEOUT_SECONDS:-345600}"
 capture_script="$repo_root/reproduction/scripts/capture_milestone_checkpoints.py"
+analysis_script="$repo_root/reproduction/scripts/analyze_completed_run.py"
 
 mkdir -p "$run_root" "$checkpoint_root"
 exec > >(tee -a "$run_root/queue.log") 2>&1
@@ -52,6 +53,42 @@ prepare_cell() {
   fi
   mkdir -p "$run_dir" "$checkpoint_dir"
   printf '%s\n' "$run_dir"
+}
+
+analyze_cell() {
+  local cell="$1"
+  local implementation="$2"
+  local domain="$3"
+  local task="$4"
+  local run_dir checkpoint_dir
+  run_dir="$run_root/$cell"
+  checkpoint_dir="$checkpoint_root/$cell"
+  log "analyzing $cell before continuing"
+  "$main_python" "$analysis_script" \
+    --run-dir "$run_dir" \
+    --checkpoint-dir "$checkpoint_dir" \
+    --cell-id "$cell" \
+    --implementation "$implementation" \
+    --domain "$domain" \
+    --task "$task" \
+    --seed 0 \
+    --episodes 10 \
+    --gpu "$gpu" \
+    --main-python "$main_python" \
+    --r2-python "$r2_python" \
+    --r2-root "$r2_root"
+}
+
+analyze_existing_main_cell() {
+  local cell="$1"
+  local domain="$2"
+  local task="$3"
+  local run_dir="$run_root/$cell"
+  if [[ ! -e "$run_dir" ]] || [[ -z "$(find "$run_dir" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
+    return 0
+  fi
+  wait_for_gpu
+  analyze_cell "$cell" dreamerv3-torch "$domain" "$task"
 }
 
 run_main_cell() {
@@ -99,7 +136,11 @@ run_main_cell() {
     cp "$run_dir/latest.pt" "$checkpoint_dir/final.pt"
     sha256sum "$checkpoint_dir/final.pt"
   fi
+  if [[ "$status" -eq 0 ]]; then
+    analyze_cell "$cell" dreamerv3-torch "$domain" "$task" || status=$?
+  fi
   log "$cell exited with status $status"
+  return "$status"
 }
 
 run_r2_cell() {
@@ -148,15 +189,31 @@ run_r2_cell() {
     cp "$run_dir/latest.pt" "$checkpoint_dir/final.pt"
     sha256sum "$checkpoint_dir/final.pt"
   fi
+  if [[ "$status" -eq 0 ]]; then
+    analyze_cell "$cell" r2dreamer "$domain" "$task" || status=$?
+  fi
   log "$cell exited with status $status"
+  return "$status"
 }
 
 case "$profile" in
   reduced)
-    run_main_cell main-proprio-walker-walk-s0 dmc_proprio dmc_walker_walk 500000 milestones
-    run_main_cell main-vision-walker-walk-s0 dmc_vision dmc_walker_walk 1000000 milestones
-    run_r2_cell r2-proprio-walker-walk-s0 dmc_proprio dmc_walker_walk 500000 milestones
-    run_r2_cell r2-vision-walker-walk-s0 dmc_vision dmc_walker_walk 1000000 milestones
+    analyze_existing_main_cell main-proprio-walker-walk-s0 dmc_proprio dmc_walker_walk || {
+      log "stopping reduced queue after invalid main-proprio analysis"
+      exit 1
+    }
+    run_main_cell main-vision-walker-walk-s0 dmc_vision dmc_walker_walk 1000000 milestones || {
+      log "stopping reduced queue after main-vision failure"
+      exit 1
+    }
+    run_r2_cell r2-proprio-walker-walk-s0 dmc_proprio dmc_walker_walk 500000 milestones || {
+      log "stopping reduced queue after r2-proprio failure"
+      exit 1
+    }
+    run_r2_cell r2-vision-walker-walk-s0 dmc_vision dmc_walker_walk 1000000 milestones || {
+      log "stopping reduced queue after r2-vision failure"
+      exit 1
+    }
     ;;
   full)
     run_r2_cell r2-proprio-walker-walk-s0 dmc_proprio dmc_walker_walk 500000 milestones

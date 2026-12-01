@@ -139,7 +139,14 @@ def build_agent(checkpoint_path: Path, domain: str, task: str, seed: int, device
     agent.load_state_dict(checkpoint["agent_state_dict"])
     agent.eval()
     agent.requires_grad_(requires_grad=False)
-    return agent, env, config
+    env.close()
+    return (
+        agent,
+        lambda episode_id: dreamer_module.make_env(
+            config, "eval", episode_id
+        ),
+        config,
+    )
 
 
 def repeat_state(state: dict, repeats: int):
@@ -464,7 +471,7 @@ def main() -> int:
     if not args.config.is_file():
         parser.error(f"diagnostics config not found: {args.config}")
 
-    agent, env, config = build_agent(
+    agent, make_eval_env, config = build_agent(
         args.checkpoint, args.domain, args.task, args.seed, args.device
     )
     args.output.mkdir(parents=True, exist_ok=True)
@@ -477,9 +484,11 @@ def main() -> int:
         "arrays": {},
     }
     for episode_id in range(args.episodes):
+        env = make_eval_env(episode_id)
         arrays, metadata = extract_episode(
             agent, env, config, episode_id, args.domain, args.max_steps
         )
+        env.close()
         episode_path = args.output / f"episode_{episode_id:02d}.npz"
         np.savez_compressed(episode_path, **arrays)
         metadata["path"] = str(episode_path)
