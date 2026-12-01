@@ -74,3 +74,18 @@
 - 数组契约：`reproduction/results/representations/representation_manifest.json`
 - PCA：`artifacts/representations/20261130-smoke-main-walker-walk-s0/3000/plots/feature_pca.png`
 - KL：`artifacts/representations/20261130-smoke-main-walker-walk-s0/3000/plots/posterior_prior_kl.png`
+
+## 7. r2dreamer 接口检查
+
+r2dreamer smoke checkpoint 也已通过 3-step 提取和分析，但其默认 12M 配置的内部宽度
+与主实现不同：
+
+| 数组 | 主实现 | r2dreamer smoke |
+|---|---|---|
+| stochastic logits | `[T, 32, 32]` | `[T, 32, 16]` |
+| flattened stochastic state | `[T, 1024]` | `[T, 512]` |
+| deterministic state | `[T, 512]` | `[T, 2048]` |
+| joint feature | `[T, 1536]` | `[T, 2560]` |
+
+因此两实现不能按 array element 直接配对，也不应把维度差异解释成方法优劣。后续比较只在
+同一任务、checkpoint 和评价 episode 的指标层进行，并单独记录这种实现差异。
