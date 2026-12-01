@@ -22,8 +22,8 @@ def milestones(domain: str) -> list[int]:
     return list(MILESTONES[domain])
 
 
-def should_copy(step: int, expected_steps: list[int]) -> bool:
-    return step in expected_steps
+def should_copy(step: int, expected_steps: list[int], tolerance: int = 0) -> bool:
+    return any(target - tolerance <= step <= target + tolerance for target in expected_steps)
 
 
 def checkpoint_name(step: int) -> str:
@@ -82,6 +82,7 @@ def monitor(
     output_root: Path,
     poll_seconds: float,
     timeout_seconds: int,
+    tolerance_steps: int,
 ) -> dict[str, Any]:
     metrics_path = run_dir / "metrics.jsonl"
     checkpoint_path = run_dir / "latest.pt"
@@ -102,7 +103,7 @@ def monitor(
         observed = max(steps, default=0)
         if observed and checkpoint_path.is_file():
             target = pending[0]
-            if observed >= target:
+            if should_copy(observed, [target], tolerance_steps):
                 result = copy_checkpoint(
                     checkpoint_path, output_root / checkpoint_name(target)
                 )
@@ -127,6 +128,7 @@ def main() -> int:
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--poll-seconds", type=float, default=1.0)
     parser.add_argument("--timeout-seconds", type=int, default=28_800)
+    parser.add_argument("--tolerance-steps", type=int, default=0)
     args = parser.parse_args()
 
     state = monitor(
@@ -135,6 +137,7 @@ def main() -> int:
         args.output_root,
         args.poll_seconds,
         args.timeout_seconds,
+        args.tolerance_steps,
     )
     print(json.dumps(state, indent=2, sort_keys=True))
     return 0 if state["status"] == "COMPLETE" else 1

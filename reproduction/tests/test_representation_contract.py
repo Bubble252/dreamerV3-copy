@@ -53,6 +53,13 @@ def test_checkpoint_capture_only_accepts_milestones():
     assert capture.should_copy(123_000, [125_000, 250_000, 500_000]) is False
 
 
+def test_checkpoint_capture_allows_step_quantization_tolerance():
+    capture = load_capture()
+
+    assert capture.should_copy(124_928, [125_000], tolerance=128) is True
+    assert capture.should_copy(124_999, [125_000], tolerance=0) is False
+
+
 def test_diagnostics_protocol_is_fixed():
     config = json.loads(CONFIG_PATH.read_text())
 
