@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-01",
+  "seed": 0,
+  "implementations": [
+    {
+      "name": "dreamerv3-torch",
+      "commit": "6ef8646d807cd10ce0c88e10a7e943211e7fc44c",
+      "entrypoint": "dreamer.py",
+      "rep_loss": "dreamer"
+    },
+    {
+      "name": "r2dreamer",
+      "commit": "becf3387a495e5291d2fc7af94763bebc2f9afef",
+      "entrypoint": "train.py",
+      "rep_loss": "dreamer"
+    }
+  ],
+  "protocol": {
+    "dmc_proprio": {
+      "steps": 500000,
+      "envs": 16,
+      "eval_episode_num": 10,
+      "action_repeat": 2
+    },
+    "dmc_vision": {
+      "steps": 1000000,
+      "envs": 16,
+      "eval_episode_num": 10,
+      "action_repeat": 2
+    }
+  },
+  "cells": [
+    {
+      "cell_id": "main-proprio-walker-walk-s0",
+      "implementation": "dreamerv3-torch",
+      "domain": "dmc_proprio",
+      "task": "dmc_walker_walk",
+      "checkpoint_policy": "milestones"
+    },
+    {
+      "cell_id": "main-vision-walker-walk-s0",
+      "implementation": "dreamerv3-torch",
+      "domain": "dmc_vision",
+      "task": "dmc_walker_walk",
+      "checkpoint_policy": "milestones"
+    },
+    {
+      "cell_id": "r2-proprio-walker-walk-s0",
+      "implementation": "r2dreamer",
+      "domain": "dmc_proprio",
+      "task": "dmc_walker_walk",
+      "checkpoint_policy": "milestones"
+    },
+    {
+      "cell_id": "r2-vision-walker-walk-s0",
+      "implementation": "r2dreamer",
+      "domain": "dmc_vision",
+      "task": "dmc_walker_walk",
+      "checkpoint_policy": "milestones"
+    },
+    {
+      "cell_id": "main-proprio-cheetah-run-s0",
+      "implementation": "dreamerv3-torch",
+      "domain": "dmc_proprio",
+      "task": "dmc_cheetah_run",
+      "checkpoint_policy": "final"
+    },
+    {
+      "cell_id": "main-vision-cheetah-run-s0",
+      "implementation": "dreamerv3-torch",
+      "domain": "dmc_vision",
+      "task": "dmc_cheetah_run",
+      "checkpoint_policy": "final"
+    },
+    {
+      "cell_id": "r2-proprio-cheetah-run-s0",
+      "implementation": "r2dreamer",
+      "domain": "dmc_proprio",
+      "task": "dmc_cheetah_run",
+      "checkpoint_policy": "final"
+    },
+    {
+      "cell_id": "r2-vision-cheetah-run-s0",
+      "implementation": "r2dreamer",
+      "domain": "dmc_vision",
+      "task": "dmc_cheetah_run",
+      "checkpoint_policy": "final"
+    }
+  ]
+}
