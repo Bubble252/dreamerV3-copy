@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import time
 from pathlib import Path
@@ -36,6 +37,16 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def pid_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
 
 
 def read_metric_steps(path: Path) -> list[int]:
@@ -83,6 +94,7 @@ def monitor(
     poll_seconds: float,
     timeout_seconds: int,
     tolerance_steps: int,
+    watch_pid: int | None,
 ) -> dict[str, Any]:
     metrics_path = run_dir / "metrics.jsonl"
     checkpoint_path = run_dir / "latest.pt"
@@ -98,6 +110,7 @@ def monitor(
     }
     deadline = time.monotonic() + timeout_seconds
 
+    trainer_exited = False
     while pending and time.monotonic() < deadline:
         steps = read_metric_steps(metrics_path)
         observed = max(steps, default=0)
@@ -111,10 +124,19 @@ def monitor(
                 result["observed_step"] = observed
                 state["captured"].append(result)
                 pending.pop(0)
+        if watch_pid is not None and not pid_alive(watch_pid):
+            trainer_exited = True
+            break
         time.sleep(poll_seconds)
 
     state["pending_milestones"] = pending
-    state["status"] = "COMPLETE" if not pending else "TIMEOUT"
+    state["status"] = (
+        "COMPLETE"
+        if not pending
+        else "TRAINER_EXITED"
+        if trainer_exited
+        else "TIMEOUT"
+    )
     (output_root / "checkpoint_capture.json").write_text(
         json.dumps(state, indent=2, sort_keys=True) + "\n"
     )
@@ -129,6 +151,7 @@ def main() -> int:
     parser.add_argument("--poll-seconds", type=float, default=1.0)
     parser.add_argument("--timeout-seconds", type=int, default=28_800)
     parser.add_argument("--tolerance-steps", type=int, default=0)
+    parser.add_argument("--watch-pid", type=int)
     args = parser.parse_args()
 
     state = monitor(
@@ -138,6 +161,7 @@ def main() -> int:
         args.poll_seconds,
         args.timeout_seconds,
         args.tolerance_steps,
+        args.watch_pid,
     )
     print(json.dumps(state, indent=2, sort_keys=True))
     return 0 if state["status"] == "COMPLETE" else 1

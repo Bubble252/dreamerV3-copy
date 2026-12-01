@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -65,6 +66,13 @@ def test_checkpoint_capture_allows_step_quantization_tolerance():
 
     assert capture.should_copy(124_928, [125_000], tolerance=128) is True
     assert capture.should_copy(124_999, [125_000], tolerance=0) is False
+
+
+def test_checkpoint_monitor_can_detect_live_process():
+    capture = load_capture()
+
+    assert capture.pid_alive(os.getpid()) is True
+    assert capture.pid_alive(2_147_483_647) is False
 
 
 def test_diagnostics_protocol_is_fixed():

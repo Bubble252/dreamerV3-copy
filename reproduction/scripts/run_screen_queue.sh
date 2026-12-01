@@ -58,20 +58,10 @@ run_main_cell() {
   local task="$3"
   local steps="$4"
   local policy="$5"
-  local run_dir checkpoint_dir monitor_pid=0
+  local run_dir checkpoint_dir monitor_pid=0 train_pid
   run_dir="$(prepare_cell "$cell")" || return 0
   checkpoint_dir="$checkpoint_root/$cell"
   wait_for_gpu
-  if [[ "$policy" == "milestones" ]]; then
-    "$main_python" "$capture_script" \
-      --run-dir "$run_dir" \
-      --domain "$domain" \
-      --output-root "$checkpoint_dir" \
-      --timeout-seconds 86400 \
-      --tolerance-steps 512 \
-      > "$run_dir/checkpoint_monitor.log" 2>&1 &
-    monitor_pid=$!
-  fi
   log "starting $cell on GPU $gpu"
   (
     cd "$worktree"
@@ -86,6 +76,19 @@ run_main_cell() {
       --device cuda:0 \
       --logdir "$run_dir"
   ) > "$run_dir/console.log" 2>&1
+  train_pid=$!
+  if [[ "$policy" == "milestones" ]]; then
+    "$main_python" "$capture_script" \
+      --run-dir "$run_dir" \
+      --domain "$domain" \
+      --output-root "$checkpoint_dir" \
+      --timeout-seconds 86400 \
+      --tolerance-steps 512 \
+      --watch-pid "$train_pid" \
+      > "$run_dir/checkpoint_monitor.log" 2>&1 &
+    monitor_pid=$!
+  fi
+  wait "$train_pid"
   local status=$?
   if [[ "$monitor_pid" -gt 0 ]]; then
     wait "$monitor_pid"
@@ -103,20 +106,10 @@ run_r2_cell() {
   local task="$3"
   local steps="$4"
   local policy="$5"
-  local run_dir checkpoint_dir monitor_pid=0
+  local run_dir checkpoint_dir monitor_pid=0 train_pid
   run_dir="$(prepare_cell "$cell")" || return 0
   checkpoint_dir="$checkpoint_root/$cell"
   wait_for_gpu
-  if [[ "$policy" == "milestones" ]]; then
-    "$main_python" "$capture_script" \
-      --run-dir "$run_dir" \
-      --domain "$domain" \
-      --output-root "$checkpoint_dir" \
-      --timeout-seconds 86400 \
-      --tolerance-steps 128 \
-      > "$run_dir/checkpoint_monitor.log" 2>&1 &
-    monitor_pid=$!
-  fi
   log "starting $cell on GPU $gpu"
   (
     cd "$r2_root"
@@ -132,6 +125,19 @@ run_r2_cell() {
       trainer.steps="$steps" \
       logdir="$run_dir"
   ) > "$run_dir/console.log" 2>&1
+  train_pid=$!
+  if [[ "$policy" == "milestones" ]]; then
+    "$main_python" "$capture_script" \
+      --run-dir "$run_dir" \
+      --domain "$domain" \
+      --output-root "$checkpoint_dir" \
+      --timeout-seconds 86400 \
+      --tolerance-steps 128 \
+      --watch-pid "$train_pid" \
+      > "$run_dir/checkpoint_monitor.log" 2>&1 &
+    monitor_pid=$!
+  fi
+  wait "$train_pid"
   local status=$?
   if [[ "$monitor_pid" -gt 0 ]]; then
     wait "$monitor_pid"
