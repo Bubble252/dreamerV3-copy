@@ -124,3 +124,27 @@ screen 和 reduced formal，不能伪装为独立复验。
 - 禁止向第三方上游 remote `origin` 推送；
 - 代码和试验记录可自动 commit、push；checkpoint、日志、TensorBoard 和原始
   `.npz` 不推送。
+- 首次成功推送：commit `49c2cf4`，分支 `repro/dreamerv3-dmc`。
+
+## D8：最终学习包范围
+
+### 选项
+
+| 方案 | 额外训练 | 内容 |
+|---|---:|---|
+| 只做 Walker | 无 | main/r2 × proprio/vision 的 25%/50%/100% 表征 |
+| 加 main Cheetah | 2 runs | 再加 Proprio/Vision Cheetah 最终 checkpoint |
+| 加四组 Cheetah | 4 runs | main/r2 × proprio/vision Cheetah，约多 3.6 天 |
+
+### 推荐
+
+只做 Walker。当前 formal 和 screen 都只包含 Walker；额外增加 Cheetah 会重新扩大范围，
+而现有四个 Walker run 已足以检查：
+
+- 同一任务在 Proprio/Vision 下的表征差异；
+- 主实现与 r2dreamer 的实现差异；
+- 训练早/中/晚期的 PCA、KL、code usage、open-loop 和 action sensitivity 变化。
+
+### 用户决定
+
+`PENDING`
