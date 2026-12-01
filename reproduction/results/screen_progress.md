@@ -1,6 +1,6 @@
 # DMC Phase 4 Screen Progress
 
-**Updated**: 2026-12-01 13:33 +08:00<br>
+**Updated**: 2026-12-01 19:05 +08:00<br>
 **Status**: `RUNNING / REDUCED_SCOPE`; reduced Gate 4 not reached
 
 Scope: [reduced 1-seed matrix](../configs/dmc_reduced_matrix.json). The full 190-run
@@ -16,12 +16,15 @@ matrix is not active under this profile.
 | `configs.yaml` SHA-256 | `6ddfa13ed0f0329a7dd079a01c80ac5eca3cca2238ee01c5f6b2bf3b13762779` |
 | physical GPU | 2 |
 | process | alive |
-| latest observed step | `55,016 / 500,000` |
-| latest complete eval | step `54,984`, return `459.6328948974609`, 10 episodes |
-| latest training episodes | 16-env batch at step `31,976`, finite |
-| milestones captured | none yet |
+| latest observed step | `225,000 / 500,000` |
+| latest complete eval | step `214,984`, return `897.8379028320312`, 10 episodes |
+| latest training episodes | 16-env batch at step `223,976`, finite |
+| milestones captured | `125K` |
 | monitor | alive; exits when trainer exits |
 | next screen queue | alive; waits for GPU 2 to be fully free |
+
+`step_125000.pt` SHA-256:
+`61a2ce3299001990fcffa16c9784d6fe01586de0e4103efeb4c6b79fdbebf072`.
 
 Evaluation history:
 
@@ -32,6 +35,10 @@ Evaluation history:
 | 25,000 | 338.2229 | 500 | 10 |
 | 34,984 | 391.3257 | 500 | 10 |
 | 54,984 | 459.6329 | 500 | 10 |
+| 94,984 | 884.0112 | 500 | 10 |
+| 125,000 | 624.4088 | 500 | 10 |
+| 165,000 | 932.7842 | 500 | 10 |
+| 214,984 | 897.8379 | 500 | 10 |
 
 ## Resources
 
