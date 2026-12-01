@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-01<br>
 **Parent**: `repro_dreamerv3_dmc_reduced_1seed_20261201.md`<br>
-**Status**: `D1_DECIDED / D2_DECIDED / D3_DECIDED / D4_PENDING`
+**Status**: `D1_DECIDED / D2_DECIDED / D3_DECIDED / D4_DECIDED / D5_PENDING`
 
 本文件逐项记录会影响实验范围、结论强度、运行时间或数据保留的决定。每次只讨论一项；
 用户确认后再把该项从 `PENDING` 改为 `DECIDED`，并同步到主 Goal 文档。
@@ -26,7 +26,7 @@
 | D1 | 每域保留几个 formal 任务 | 每域只保留 Walker Walk，共 2 cells | `DECIDED` |
 | D2 | screen 与 formal 是否复用 run | 复用主实现 screen，标记 `screen_and_formal` | `DECIDED` |
 | D3 | 4 个 Walker screen 后是否停下复核 | 自动验证并生成结果，异常才停 | `DECIDED` |
-| D4 | checkpoint/日志保留策略 | 保留 milestone、formal final 和全部日志 | `PENDING` |
+| D4 | checkpoint/日志保留策略 | 全部保留，清理前需用户批准 | `DECIDED` |
 | D5 | 失败与 stall 处理策略 | 同配置补一次；Gate 连续失败两次进入 research | `PENDING` |
 | D6 | 判定阈值与结论标签 | 使用已冻结的 reduced thresholds 和 `REDUCED_*` 标签 | `PENDING` |
 | D7 | 远端 branch push 权限 | 每次 push 单独确认 | `PENDING` |
@@ -80,3 +80,12 @@ screen 和 reduced formal，不能伪装为独立复验。
 
 四个 Walker screen 完成后自动执行 `validate_run.py`、聚合两个 formal cells、提取表征并
 生成最终报告。只有缺 cell、NaN/Inf、进程失败或协议 hash 不一致时才停下。
+
+## D4：训练产物保留
+
+`DECIDED (2026-12-01): KEEP_UNTIL_USER_APPROVAL`
+
+- 所有 checkpoint、日志、metrics、TensorBoard 和 episode 产物保留；
+- Git 只提交小型 manifest、summary、图和报告；
+- 最终完成后生成 SHA-256 清单；
+- 任何删除或压缩操作必须先取得用户批准。

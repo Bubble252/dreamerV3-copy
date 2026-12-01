@@ -8,6 +8,7 @@
   "eval_episode_num": 10,
   "formal_run_policy": "REUSE_MAIN_SCREEN",
   "post_screen_policy": "AUTO_VALIDATE_AND_REPORT",
+  "retention_policy": "KEEP_UNTIL_USER_APPROVAL",
   "domains": {
     "dmc_proprio": {
       "steps": 500000,

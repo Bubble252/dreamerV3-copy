@@ -65,3 +65,9 @@ def test_reduced_screen_auto_finalizes_after_complete_coverage():
     matrix = load_json(REDUCED_PATH)
 
     assert matrix["post_screen_policy"] == "AUTO_VALIDATE_AND_REPORT"
+
+
+def test_reduced_artifacts_require_explicit_cleanup_approval():
+    matrix = load_json(REDUCED_PATH)
+
+    assert matrix["retention_policy"] == "KEEP_UNTIL_USER_APPROVAL"
