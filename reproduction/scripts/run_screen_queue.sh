@@ -67,7 +67,7 @@ run_main_cell() {
   log "starting $cell on GPU $gpu"
   (
     cd "$worktree"
-    MUJOCO_GL=osmesa PYOPENGL_PLATFORM=osmesa \
+    CUDA_VISIBLE_DEVICES="$gpu" MUJOCO_GL=osmesa PYOPENGL_PLATFORM=osmesa \
       "$main_python" dreamer.py \
       --configs "$domain" \
       --task "$task" \
@@ -75,7 +75,7 @@ run_main_cell() {
       --steps "$steps" \
       --eval_episode_num 10 \
       --envs 16 \
-      --device "cuda:$gpu" \
+      --device cuda:0 \
       --logdir "$run_dir"
   ) > "$run_dir/console.log" 2>&1
   local status=$?
@@ -112,12 +112,12 @@ run_r2_cell() {
   log "starting $cell on GPU $gpu"
   (
     cd "$r2_root"
-    MUJOCO_GL=osmesa PYOPENGL_PLATFORM=osmesa TORCHDYNAMO_DISABLE=1 \
+    CUDA_VISIBLE_DEVICES="$gpu" MUJOCO_GL=osmesa PYOPENGL_PLATFORM=osmesa TORCHDYNAMO_DISABLE=1 \
       "$r2_python" train.py \
       env="$domain" \
       env.task="$task" \
       seed=0 \
-      device="cuda:$gpu" \
+      device=cuda:0 \
       model.rep_loss=dreamer \
       env.env_num=16 \
       trainer.eval_episode_num=10 \
