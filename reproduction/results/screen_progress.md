@@ -1,7 +1,7 @@
 # DMC Phase 4 Screen Progress
 
-**Updated**: 2026-12-01 21:58 +08:00<br>
-**Status**: `RUNNING / REDUCED_SCOPE / DUAL_GPU_QUEUED`; reduced Gate 4 not reached
+**Updated**: 2026-12-01 21:57 +08:00<br>
+**Status**: `RUNNING / REDUCED_SCOPE / DUAL_GPU_RUNNING`; reduced Gate 4 not reached
 
 Scope: [reduced Walker-only matrix](../configs/dmc_reduced_matrix.json). The two main
 Walker screens are also the two reduced formal cells; their role is
@@ -17,12 +17,12 @@ Walker screens are also the two reduced formal cells; their role is
 | `configs.yaml` SHA-256 | `6ddfa13ed0f0329a7dd079a01c80ac5eca3cca2238ee01c5f6b2bf3b13762779` |
 | physical GPU | 2 |
 | process | alive |
-| latest observed step | `314,984 / 500,000` |
-| latest complete eval | step `305,000`, return `929.6852905273438`, 10 episodes |
-| latest training episodes | 16-env batch at step `303,976`, finite |
+| latest observed step | `315,016 / 500,000` |
+| latest complete eval | step `314,984`, return `928.8784545898437`, 10 episodes |
+| latest training episodes | 16-env batch at step `314,984`, finite |
 | milestones captured | `125K`, `250K`, `300K`（250K 实际观测为 274,984） |
 | monitor | alive; exits when trainer exits |
-| next screen queue | alive; waits for GPU 2 to be fully free |
+| screen queue | alive; dual-GPU lanes, preserving both active trainers |
 
 `step_125000.pt` SHA-256:
 `61a2ce3299001990fcffa16c9784d6fe01586de0e4103efeb4c6b79fdbebf072`.
@@ -49,6 +49,18 @@ Evaluation history:
 | 214,984 | 897.8379 | 500 | 10 |
 | 245,000 | 939.4846 | 500 | 10 |
 | 274,984 | 928.1820 | 500 | 10 |
+
+## r2dreamer: Proprio Walker Walk
+
+| 字段 | 值 |
+|---|---|
+| run | `/data/yhx/underwater-robotics/runs/dreamerv3-torch/20261201-screen/r2-proprio-walker-walk-s0` |
+| upstream commit | `becf3387` |
+| physical GPU | 3 |
+| process | alive |
+| trainer PID | `1291230` |
+| checkpoint monitor PID | `1298726` |
+| next cell after analysis | `r2-vision-walker-walk-s0` |
 
 ## Resources
 
@@ -81,6 +93,5 @@ Evidence: `reproduction/results/dmc_task_probe.json`.
 
 1. Capture `400K` and `500K` checkpoints when reached.
 2. Validate the completed Walker run and add its YAML manifest.
-3. Run the remaining three Walker screens on the audited two-GPU lanes.
-4. Run 6 Proprio + 6 Vision representative tasks with seed 0.
-5. Stop at reduced Gate 4 to report coverage and seed-0 results.
+3. Complete and analyze the remaining three Walker screens on the audited two-GPU lanes.
+4. Aggregate the two main Walker cells and produce the reduced final report.
