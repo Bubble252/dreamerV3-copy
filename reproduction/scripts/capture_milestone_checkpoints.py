@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Capture checkpoint milestones without changing the training loop."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import shutil
+import time
+from pathlib import Path
+from typing import Any
+
+
+MILESTONES = {
+    "dmc_proprio": [125_000, 250_000, 500_000],
+    "dmc_vision": [250_000, 500_000, 1_000_000],
+}
+
+
+def milestones(domain: str) -> list[int]:
+    return list(MILESTONES[domain])
+
+
+def should_copy(step: int, expected_steps: list[int]) -> bool:
+    return step in expected_steps
+
+
+def checkpoint_name(step: int) -> str:
+    return f"step_{step}.pt"
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def read_metric_steps(path: Path) -> list[int]:
+    if not path.is_file():
+        return []
+    records = []
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        try:
+            records.append(int(json.loads(line)["step"]))
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+            continue
+    return records
+
+
+def copy_checkpoint(source: Path, destination: Path) -> dict[str, Any]:
+    if source.stat().st_size <= 0:
+        raise ValueError(f"empty checkpoint: {source}")
+    if destination.exists():
+        source_hash = sha256(source)
+        destination_hash = sha256(destination)
+        if source_hash != destination_hash:
+            raise FileExistsError(f"refusing to overwrite {destination}")
+        return {
+            "path": str(destination),
+            "sha256": destination_hash,
+            "copied": False,
+        }
+
+    temporary = destination.with_suffix(destination.suffix + ".tmp")
+    shutil.copy2(source, temporary)
+    temporary.replace(destination)
+    return {
+        "path": str(destination),
+        "sha256": sha256(destination),
+        "copied": True,
+    }
+
+
+def monitor(
+    run_dir: Path,
+    domain: str,
+    output_root: Path,
+    poll_seconds: float,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    metrics_path = run_dir / "metrics.jsonl"
+    checkpoint_path = run_dir / "latest.pt"
+    output_root.mkdir(parents=True, exist_ok=True)
+    requested = milestones(domain)
+    pending = list(requested)
+    state: dict[str, Any] = {
+        "domain": domain,
+        "run_dir": str(run_dir),
+        "requested_milestones": requested,
+        "captured": [],
+        "status": "RUNNING",
+    }
+    deadline = time.monotonic() + timeout_seconds
+
+    while pending and time.monotonic() < deadline:
+        steps = read_metric_steps(metrics_path)
+        observed = max(steps, default=0)
+        if observed and checkpoint_path.is_file():
+            target = pending[0]
+            if observed >= target:
+                result = copy_checkpoint(
+                    checkpoint_path, output_root / checkpoint_name(target)
+                )
+                result["requested_step"] = target
+                result["observed_step"] = observed
+                state["captured"].append(result)
+                pending.pop(0)
+        time.sleep(poll_seconds)
+
+    state["pending_milestones"] = pending
+    state["status"] = "COMPLETE" if not pending else "TIMEOUT"
+    (output_root / "checkpoint_capture.json").write_text(
+        json.dumps(state, indent=2, sort_keys=True) + "\n"
+    )
+    return state
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--run-dir", type=Path, required=True)
+    parser.add_argument("--domain", choices=sorted(MILESTONES), required=True)
+    parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--poll-seconds", type=float, default=1.0)
+    parser.add_argument("--timeout-seconds", type=int, default=28_800)
+    args = parser.parse_args()
+
+    state = monitor(
+        args.run_dir,
+        args.domain,
+        args.output_root,
+        args.poll_seconds,
+        args.timeout_seconds,
+    )
+    print(json.dumps(state, indent=2, sort_keys=True))
+    return 0 if state["status"] == "COMPLETE" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

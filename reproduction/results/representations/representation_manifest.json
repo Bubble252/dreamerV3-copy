@@ -1,0 +1,85 @@
+{
+  "arrays": {
+    "action": {
+      "dtype": "float32",
+      "shape": [500, 6]
+    },
+    "action_logprob": {
+      "dtype": "float32",
+      "shape": [500]
+    },
+    "continuation_pred": {
+      "dtype": "float32",
+      "shape": [500]
+    },
+    "deter": {
+      "dtype": "float32",
+      "shape": [500, 512]
+    },
+    "discount": {
+      "dtype": "float32",
+      "shape": [500]
+    },
+    "feat": {
+      "dtype": "float32",
+      "shape": [500, 1536]
+    },
+    "is_first": {
+      "dtype": "bool",
+      "shape": [500]
+    },
+    "is_last": {
+      "dtype": "bool",
+      "shape": [500]
+    },
+    "is_terminal": {
+      "dtype": "bool",
+      "shape": [500]
+    },
+    "post.logit": {
+      "dtype": "float32",
+      "shape": [500, 32, 32]
+    },
+    "post.prob": {
+      "dtype": "float32",
+      "shape": [500, 32, 32]
+    },
+    "post.stoch": {
+      "dtype": "float32",
+      "shape": [500, 1024]
+    },
+    "prior.logit": {
+      "dtype": "float32",
+      "shape": [500, 32, 32]
+    },
+    "prior.prob": {
+      "dtype": "float32",
+      "shape": [500, 32, 32]
+    },
+    "prior.stoch": {
+      "dtype": "float32",
+      "shape": [500, 1024]
+    },
+    "reward": {
+      "dtype": "float32",
+      "shape": [500]
+    },
+    "reward_pred": {
+      "dtype": "float32",
+      "shape": [500]
+    },
+    "value": {
+      "dtype": "float32",
+      "shape": [500]
+    }
+  },
+  "checkpoint": "artifacts/smoke/20261130-smoke-proprio-walker-walk-s0-retry1/latest.pt",
+  "checkpoint_step": 3000,
+  "domain": "dmc_proprio",
+  "episode": 0,
+  "episodes": 1,
+  "learning_artifact": true,
+  "paper_comparison": false,
+  "seed": 0,
+  "task": "dmc_walker_walk"
+}

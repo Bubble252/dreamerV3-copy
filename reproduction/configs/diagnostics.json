@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "seed": 0,
+  "episodes": 10,
+  "context_steps": 5,
+  "open_loop_horizons": [1, 5, 15, 45],
+  "action_sensitivity_deltas": [-0.5, 0.5],
+  "tasks": {
+    "dmc_walker_walk": {
+      "domains": ["dmc_proprio", "dmc_vision"],
+      "milestones": "domain"
+    },
+    "dmc_cheetah_run": {
+      "domains": ["dmc_proprio", "dmc_vision"],
+      "milestones": "final"
+    }
+  },
+  "raw_arrays": {
+    "post.logit": {"shape": ["T", 32, 32], "dtype": "float32"},
+    "post.prob": {"shape": ["T", 32, 32], "dtype": "float32"},
+    "post.stoch": {"shape": ["T", 1024], "dtype": "float32"},
+    "prior.logit": {"shape": ["T", 32, 32], "dtype": "float32"},
+    "prior.prob": {"shape": ["T", 32, 32], "dtype": "float32"},
+    "prior.stoch": {"shape": ["T", 1024], "dtype": "float32"},
+    "deter": {"shape": ["T", 512], "dtype": "float32"},
+    "feat": {"shape": ["T", 1536], "dtype": "float32"},
+    "action": {"shape": ["T", "A"], "dtype": "float32"},
+    "action_logprob": {"shape": ["T"], "dtype": "float32"},
+    "reward": {"shape": ["T"], "dtype": "float32"},
+    "discount": {"shape": ["T"], "dtype": "float32"},
+    "reward_pred": {"shape": ["T"], "dtype": "float32"},
+    "continuation_pred": {"shape": ["T"], "dtype": "float32"},
+    "value": {"shape": ["T"], "dtype": "float32"},
+    "is_first": {"shape": ["T"], "dtype": "bool"},
+    "is_last": {"shape": ["T"], "dtype": "bool"},
+    "is_terminal": {"shape": ["T"], "dtype": "bool"}
+  }
+}

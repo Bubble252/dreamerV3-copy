@@ -1,0 +1,136 @@
+import importlib.util
+import json
+from pathlib import Path
+
+import numpy as np
+from scipy.linalg import helmert
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SCRIPTS = REPO_ROOT / "reproduction" / "scripts"
+CONFIG_PATH = REPO_ROOT / "reproduction" / "configs" / "diagnostics.json"
+RESULT_MANIFEST_PATH = (
+    REPO_ROOT
+    / "reproduction"
+    / "results"
+    / "representations"
+    / "representation_manifest.json"
+)
+
+
+def load_module(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def load_capture():
+    return load_module("capture", SCRIPTS / "capture_milestone_checkpoints.py")
+
+
+def load_analyze():
+    return load_module("analyze", SCRIPTS / "analyze_representations.py")
+
+
+def load_extract():
+    return load_module("extract", SCRIPTS / "extract_representations.py")
+
+
+def test_checkpoint_milestones_match_domain():
+    capture = load_capture()
+
+    assert capture.milestones("dmc_proprio") == [125_000, 250_000, 500_000]
+    assert capture.milestones("dmc_vision") == [250_000, 500_000, 1_000_000]
+
+
+def test_checkpoint_capture_only_accepts_milestones():
+    capture = load_capture()
+
+    assert capture.should_copy(125_000, [125_000, 250_000, 500_000]) is True
+    assert capture.should_copy(123_000, [125_000, 250_000, 500_000]) is False
+
+
+def test_diagnostics_protocol_is_fixed():
+    config = json.loads(CONFIG_PATH.read_text())
+
+    assert config["episodes"] == 10
+    assert config["context_steps"] == 5
+    assert config["open_loop_horizons"] == [1, 5, 15, 45]
+    assert config["action_sensitivity_deltas"] == [-0.5, 0.5]
+    assert config["tasks"]["dmc_walker_walk"]["milestones"] == "domain"
+    assert config["tasks"]["dmc_cheetah_run"]["milestones"] == "final"
+
+
+def test_effective_rank_uses_singular_value_entropy():
+    analyze = load_analyze()
+    features = helmert(9, full=True)[:, 1:]
+
+    assert np.isclose(analyze.effective_rank(features), 8.0, atol=0.02)
+    assert analyze.effective_rank(np.ones((16, 8), dtype=np.float32)) == 0.0
+
+
+def test_effective_rank_rejects_empty_matrix():
+    analyze = load_analyze()
+
+    assert analyze.effective_rank(np.empty((0, 8))) is None
+
+
+def test_categorical_stats_reports_code_usage_and_dead_fraction():
+    analyze = load_analyze()
+    logits = np.zeros((2, 2, 4), dtype=np.float32)
+    logits[:, :, 0] = 20.0
+
+    stats = analyze.categorical_stats(logits)
+
+    assert stats["usage"].shape == (2, 4)
+    assert stats["dead_fraction"] == 0.75
+    assert stats["entropy"].shape == (2,)
+
+
+def test_raw_episode_array_contract_is_explicit():
+    config = json.loads(CONFIG_PATH.read_text())
+    arrays = config["raw_arrays"]
+
+    assert arrays["post.logit"]["shape"] == ["T", 32, 32]
+    assert arrays["feat"]["shape"] == ["T", 1536]
+    assert arrays["action"]["shape"] == ["T", "A"]
+    assert arrays["value"]["dtype"] == "float32"
+
+
+def test_representation_manifest_records_smoke_array_shapes_and_dtype():
+    manifest = json.loads(RESULT_MANIFEST_PATH.read_text())
+
+    assert manifest["arrays"]["post.logit"]["shape"] == [500, 32, 32]
+    assert manifest["arrays"]["post.stoch"]["shape"] == [500, 1024]
+    assert manifest["arrays"]["deter"]["shape"] == [500, 512]
+    assert manifest["arrays"]["feat"]["shape"] == [500, 1536]
+    assert manifest["arrays"]["feat"]["dtype"] == "float32"
+    assert manifest["learning_artifact"] is True
+    assert manifest["paper_comparison"] is False
+
+
+def test_episode_recorder_returns_numpy_arrays_and_metadata():
+    extract = load_extract()
+    recorder = extract.EpisodeRecorder(["post.logit", "action", "value"])
+    recorder.append("post.logit", np.zeros((2, 4), dtype=np.float32))
+    recorder.append("action", np.ones((2, 3), dtype=np.float32))
+    recorder.append("value", np.full((2,), 2.0, dtype=np.float32))
+
+    arrays = recorder.finalize()
+
+    assert arrays["post.logit"].shape == (1, 2, 4)
+    assert arrays["action"].dtype == np.float32
+    assert arrays["value"].tolist() == [[2.0, 2.0]]
+
+
+def test_prepare_array_flattens_stochastic_state_to_contract_shape():
+    extract = load_extract()
+    value = np.zeros((2, 32, 32), dtype=np.float32)
+
+    prepared = extract.prepare_array("post.stoch", value)
+
+    assert prepared.shape == (2, 1024)
+    assert prepared.dtype == np.float32

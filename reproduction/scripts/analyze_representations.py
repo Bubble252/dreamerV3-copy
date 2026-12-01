@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+"""Build learning-oriented metrics and plots from representation arrays."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import html
+import json
+from pathlib import Path
+from typing import Any
+
+import matplotlib
+import numpy as np
+
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+
+def effective_rank(features: np.ndarray) -> float | None:
+    features = np.asarray(features, dtype=np.float64)
+    if features.ndim != 2 or features.shape[0] == 0:
+        return None
+    centered = features - features.mean(axis=0, keepdims=True)
+    singular = np.linalg.svd(centered, compute_uv=False)
+    singular = singular[singular > 0]
+    if singular.size == 0:
+        return 0.0
+    probabilities = singular / singular.sum()
+    entropy = -(probabilities * np.log(probabilities)).sum()
+    return float(np.exp(entropy))
+
+
+def stable_rank(matrix: np.ndarray) -> float:
+    matrix = np.asarray(matrix, dtype=np.float64)
+    singular = np.linalg.svd(matrix, compute_uv=False)
+    denominator = float(singular[0] ** 2) if singular.size else 0.0
+    return 0.0 if denominator == 0.0 else float(np.sum(singular**2) / denominator)
+
+
+def categorical_stats(logits: np.ndarray) -> dict[str, Any]:
+    logits = np.asarray(logits, dtype=np.float64)
+    shifted = logits - logits.max(axis=-1, keepdims=True)
+    probabilities = np.exp(shifted)
+    probabilities /= probabilities.sum(axis=-1, keepdims=True)
+    usage = probabilities.mean(axis=0)
+    entropy = -(probabilities * np.log(np.clip(probabilities, 1e-12, 1.0))).sum(-1)
+    dead = usage < (1.0 / probabilities.shape[-1])
+    return {
+        "usage": usage,
+        "entropy": entropy.mean(axis=-1),
+        "dead_fraction": float(dead.mean()),
+    }
+
+
+def discounted_returns(rewards: np.ndarray, discounts: np.ndarray, gamma: float = 0.997):
+    returns = np.zeros_like(rewards, dtype=np.float64)
+    running = 0.0
+    for index in range(len(rewards) - 1, -1, -1):
+        running = float(rewards[index]) + gamma * float(discounts[index]) * running
+        returns[index] = running
+    return returns
+
+
+def load_episodes(root: Path) -> list[dict[str, Any]]:
+    records = []
+    for path in sorted(root.rglob("episode_*.npz")):
+        with np.load(path) as data:
+            arrays = {name: data[name] for name in data.files}
+        metadata_path = path.with_suffix(".json")
+        metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}
+        records.append({"path": path, "arrays": arrays, "metadata": metadata})
+    return records
+
+
+def episode_metrics(record: dict[str, Any]) -> dict[str, Any]:
+    arrays = record["arrays"]
+    post = categorical_stats(arrays["post.logit"])
+    prior = categorical_stats(arrays["prior.logit"])
+    post_prob = arrays["post.prob"]
+    prior_prob = arrays["prior.prob"]
+    kl = np.sum(
+        post_prob * (np.log(np.clip(post_prob, 1e-12, 1.0)) - np.log(np.clip(prior_prob, 1e-12, 1.0))),
+        axis=(1, 2),
+    )
+    returns = discounted_returns(arrays["reward"], arrays["discount"])
+    return {
+        "path": str(record["path"]),
+        "effective_rank": effective_rank(arrays["feat"].reshape(len(arrays["feat"]), -1)),
+        "stable_rank": stable_rank(arrays["feat"]),
+        "post_entropy_mean": float(post["entropy"].mean()),
+        "prior_entropy_mean": float(prior["entropy"].mean()),
+        "dead_fraction": post["dead_fraction"],
+        "kl_mean": float(kl.mean()),
+        "deter_norm_mean": float(np.linalg.norm(arrays["deter"], axis=-1).mean()),
+        "stoch_norm_mean": float(np.linalg.norm(arrays["post.stoch"], axis=-1).mean()),
+        "action_abs_mean": float(np.abs(arrays["action"]).mean()),
+        "action_saturation": float((np.abs(arrays["action"]) >= 0.99).mean()),
+        "action_smoothness": float(
+            np.linalg.norm(np.diff(arrays["action"], axis=0), axis=-1).mean()
+        ),
+        "reward_mae": float(np.abs(arrays["reward_pred"] - arrays["reward"]).mean()),
+        "value_mae": float(np.abs(arrays["value"] - returns).mean()),
+        "value_correlation": float(
+            np.corrcoef(arrays["value"], returns)[0, 1]
+        )
+        if len(returns) > 1 and np.std(arrays["value"]) > 0
+        else 0.0,
+        "kl": kl,
+        "returns": returns,
+    }
+
+
+def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
+    if not records:
+        raise ValueError(f"no episode_*.npz files under {root}")
+    rows = [episode_metrics(record) for record in records]
+    plots = root / "plots"
+    plots.mkdir(parents=True, exist_ok=True)
+
+    scalar_fields = [
+        key
+        for key in rows[0]
+        if key not in {"path", "kl", "returns"}
+    ]
+    with (root / "metrics.csv").open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=["path", *scalar_fields])
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({"path": row["path"], **{key: row[key] for key in scalar_fields}})
+
+    features = np.concatenate([record["arrays"]["feat"] for record in records], axis=0)
+    centered = features - features.mean(axis=0, keepdims=True)
+    _, _, vh = np.linalg.svd(centered, full_matrices=False)
+    projection = centered @ vh[:2].T
+    plt.figure(figsize=(7, 5))
+    plt.scatter(projection[:, 0], projection[:, 1], s=8, alpha=0.7)
+    plt.xlabel("PC 1")
+    plt.ylabel("PC 2")
+    plt.title("Dreamer feature PCA")
+    plt.tight_layout()
+    plt.savefig(plots / "feature_pca.png", dpi=160)
+    plt.close()
+
+    plt.figure(figsize=(8, 4))
+    for index, row in enumerate(rows):
+        plt.plot(row["kl"], label=f"episode {index}")
+    plt.xlabel("step")
+    plt.ylabel("posterior-prior KL")
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(plots / "posterior_prior_kl.png", dpi=160)
+    plt.close()
+
+    report = [
+        "# DreamerV3 中间表征学习报告",
+        "",
+        "本报告是学习诊断，不是论文复现结果。",
+        "",
+        "## 如何阅读",
+        "",
+        "- `deter`：GRU 历史记忆；",
+        "- `stoch`/`post.prob`：当前观测更新后的离散随机表征；",
+        "- `prior.prob`：只根据历史动作预测的表征；",
+        "- `feat`：actor、critic 和预测头读取的联合特征；",
+        "- KL：后验与先验的差异；",
+        "- effective rank：特征是否使用了多个方向；",
+        "- dead fraction：有多少离散 code 在每个 category 中几乎不用。",
+        "",
+        "## 指标",
+        "",
+        "```text",
+    ]
+    for row in rows:
+        report.append(
+            f"{Path(row['path']).name}: effective_rank={row['effective_rank']:.3f}, "
+            f"kl_mean={row['kl_mean']:.6f}, dead_fraction={row['dead_fraction']:.3f}"
+        )
+    report.extend(["```", "", "![PCA](plots/feature_pca.png)", "", "![KL](plots/posterior_prior_kl.png)", ""])
+    (root / "representation_report.md").write_text("\n".join(report))
+    (root / "representation_report.html").write_text(
+        "<html><body><pre>"
+        + html.escape("\n".join(report))
+        + "</pre><img src='plots/feature_pca.png'><img src='plots/posterior_prior_kl.png'></body></html>"
+    )
+    manifest = {
+        "episodes": len(records),
+        "metrics": scalar_fields,
+        "learning_artifact": True,
+        "paper_comparison": False,
+        "outputs": [
+            "metrics.csv",
+            "representation_report.md",
+            "representation_report.html",
+            "plots/feature_pca.png",
+            "plots/posterior_prior_kl.png",
+        ],
+    }
+    (root / "representation_manifest.json").write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n"
+    )
+    return manifest
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--root", type=Path, required=True)
+    args = parser.parse_args()
+    records = load_episodes(args.root)
+    print(json.dumps(write_outputs(args.root, records), indent=2, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
