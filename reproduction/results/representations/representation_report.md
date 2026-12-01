@@ -73,7 +73,7 @@
 
 ## 6. 产物
 
-- 原始数组：`artifacts/representations/20261130-smoke-main-walker-walk-s0/3000-sensitivity-full1/episode_00.npz`
+- 原始数组：`artifacts/representations/20261130-smoke-main-walker-walk-s0/3000-openloop-full1/episode_00.npz`
 - 数组契约：`reproduction/results/representations/representation_manifest.json`
 - PCA：`artifacts/representations/20261130-smoke-main-walker-walk-s0/3000/plots/feature_pca.png`
 - KL：`artifacts/representations/20261130-smoke-main-walker-walk-s0/3000/plots/posterior_prior_kl.png`
@@ -97,16 +97,20 @@ r2dreamer smoke checkpoint 也已通过 500-step 提取和分析，但其默认 
 
 | 指标 | 主实现 | r2dreamer |
 |---|---:|---:|
-| effective rank | 317.985 | 389.920 |
-| stable rank | 5.102 | 1.731 |
-| dead code fraction | 0.836 | 0.686 |
-| posterior-prior KL mean | 22.671 | 6.435 |
-| action saturation | 0.394 | 0.000 |
-| action-sensitivity feature mean | 5.663 | 7.625 |
-| action-sensitivity abs reward mean | 0.047 | 0.0003 |
-| action-sensitivity abs value mean | 0.083 | 0.0004 |
-| reward prediction MAE | 0.200 | 0.030 |
-| value/return MAE | 31.738 | 9.282 |
+| effective rank | 313.991 | 389.082 |
+| stable rank | 4.557 | 1.718 |
+| dead code fraction | 0.839 | 0.691 |
+| posterior-prior KL mean | 20.084 | 6.412 |
+| action saturation | 0.364 | 0.000 |
+| action-sensitivity feature mean | 5.646 | 7.629 |
+| action-sensitivity abs reward mean | 0.058 | 0.0002 |
+| action-sensitivity abs value mean | 0.055 | 0.0004 |
+| reward prediction MAE | 0.221 | 0.032 |
+| value/return MAE | 31.829 | 8.905 |
+| open-loop reward error @1 | 0.244 | 0.031 |
+| open-loop reward error @5 | 0.371 | 0.029 |
+| open-loop reward error @15 | 0.444 | 0.026 |
+| open-loop reward error @45 | 0.390 | 0.026 |
 
 两边的 checkpoint 都来自约 1K–3K 步 smoke，不能用于判定实现优劣。该表只证明同一套
 离线提取契约能区分不同实现的内部状态、code 使用和策略饱和行为。
