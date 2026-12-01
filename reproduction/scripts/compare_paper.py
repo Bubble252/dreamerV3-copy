@@ -3,7 +3,10 @@
 
 from __future__ import annotations
 
+import argparse
+import json
 import math
+from pathlib import Path
 
 import numpy as np
 
@@ -109,3 +112,83 @@ def aggregate_domain(
             for task, summary in task_summary.items()
         },
     }
+
+
+def combine_domain_status(statuses: list[str]) -> str:
+    if "FAILED_RUNTIME" in statuses:
+        return "FAILED_RUNTIME"
+    if "INVALID_INCOMPLETE_EVAL" in statuses:
+        return "INVALID_INCOMPLETE_EVAL"
+    if statuses and all(status == "REPRODUCED" for status in statuses):
+        return "REPRODUCED"
+    return "DATA_MISMATCH"
+
+
+def write_report(
+    output: Path,
+    domain_results: dict[str, dict],
+    overall_status: str,
+) -> None:
+    lines = [
+        "# DreamerV3 DMC Reproduction",
+        "",
+        f"**Status**: `{overall_status}`",
+        "",
+        "| domain | status | valid cells | paper mean | reproduced mean | relative error |",
+        "|---|---|---:|---:|---:|---:|",
+    ]
+    for domain, result in domain_results.items():
+        lines.append(
+            "| {domain} | {status} | {valid}/{expected} | {paper:.3f} | {repro:.3f} | {error:.6f} |".format(
+                domain=domain,
+                status=result["status"],
+                valid=result.get("valid_cells", 0),
+                expected=result.get("expected_cells", 0),
+                paper=result.get("paper_mean", float("nan")),
+                repro=result.get("benchmark_mean", float("nan")),
+                error=result.get("mean_relative_error", float("nan")),
+            )
+        )
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text("\n".join(lines) + "\n")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--proprio-summary", type=Path, required=True)
+    parser.add_argument("--vision-summary", type=Path, required=True)
+    parser.add_argument(
+        "--targets",
+        type=Path,
+        default=Path(__file__).resolve().parents[1] / "configs" / "dmc_paper_targets.json",
+    )
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+
+    targets = json.loads(args.targets.read_text())["domains"]
+    domain_results = {}
+    summaries = {
+        "dmc_proprio": json.loads(args.proprio_summary.read_text()),
+        "dmc_vision": json.loads(args.vision_summary.read_text()),
+    }
+    for domain, summary in summaries.items():
+        target = targets[domain]
+        expected_cells = len(target["tasks"]) * 5
+        result = aggregate_domain(
+            summary["cells"],
+            target,
+            expected_cells=expected_cells,
+        )
+        result["paper_mean"] = float(target["mean"])
+        result["paper_median"] = float(target["median"])
+        domain_results[domain] = result
+    overall_status = combine_domain_status(
+        [result["status"] for result in domain_results.values()]
+    )
+    write_report(args.output, domain_results, overall_status)
+    print(json.dumps({"status": overall_status, "domains": domain_results}, indent=2))
+    return 0 if overall_status in {"REPRODUCED", "DATA_MISMATCH"} else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

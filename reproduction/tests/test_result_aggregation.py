@@ -89,3 +89,14 @@ def test_domain_summary_rejects_incomplete_cells():
     result = compare.aggregate_domain(cells, targets, expected_cells=2)
 
     assert result["status"] == "INVALID_INCOMPLETE_EVAL"
+
+
+def test_domain_results_combine_to_one_conclusion():
+    compare = load_compare()
+
+    assert compare.combine_domain_status(["REPRODUCED", "REPRODUCED"]) == "REPRODUCED"
+    assert compare.combine_domain_status(["REPRODUCED", "DATA_MISMATCH"]) == "DATA_MISMATCH"
+    assert (
+        compare.combine_domain_status(["REPRODUCED", "INVALID_INCOMPLETE_EVAL"])
+        == "INVALID_INCOMPLETE_EVAL"
+    )
