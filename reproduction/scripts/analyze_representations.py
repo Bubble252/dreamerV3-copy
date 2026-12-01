@@ -113,6 +113,69 @@ def load_episodes(root: Path) -> list[dict[str, Any]]:
     return records
 
 
+def write_training_metrics(root: Path, metrics_path: Path) -> dict[str, Any]:
+    rows = [
+        json.loads(line)
+        for line in metrics_path.read_text().splitlines()
+        if line.strip()
+    ]
+    if not rows:
+        raise ValueError(f"no metrics in {metrics_path}")
+    columns = sorted({key for row in rows for key in row})
+    root.mkdir(parents=True, exist_ok=True)
+    plots = root / "plots"
+    plots.mkdir(parents=True, exist_ok=True)
+    with (root / "training_metrics.csv").open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=columns)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    plot_columns = [
+        key
+        for key in (
+            "model_loss",
+            "kl",
+            "actor_entropy",
+            "value_loss",
+            "fps",
+        )
+        if key in columns
+    ]
+    if plot_columns:
+        fig, axes = plt.subplots(
+            len(plot_columns), 1, figsize=(8, 2.2 * len(plot_columns)), squeeze=False
+        )
+        for axis, key in zip(axes[:, 0], plot_columns):
+            values = [
+                (row.get("step", index), row[key])
+                for index, row in enumerate(rows)
+                if key in row
+            ]
+            axis.plot([value[0] for value in values], [value[1] for value in values])
+            axis.set_title(key)
+        fig.tight_layout()
+        fig.savefig(plots / "training_health.png", dpi=160)
+        plt.close(fig)
+
+    manifest_path = root / "representation_manifest.json"
+    manifest = (
+        json.loads(manifest_path.read_text()) if manifest_path.is_file() else {}
+    )
+    manifest["training_metrics"] = {
+        "source": str(metrics_path),
+        "rows": len(rows),
+        "columns": columns,
+    }
+    manifest["rows"] = len(rows)
+    manifest["columns"] = columns
+    outputs = manifest.setdefault("outputs", [])
+    for name in ("training_metrics.csv", "plots/training_health.png"):
+        if name not in outputs:
+            outputs.append(name)
+    manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+    return manifest
+
+
 def episode_metrics(record: dict[str, Any]) -> dict[str, Any]:
     arrays = record["arrays"]
     post = categorical_stats(arrays["post.logit"])
@@ -568,9 +631,13 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, required=True)
+    parser.add_argument("--metrics-jsonl", type=Path)
     args = parser.parse_args()
     records = load_episodes(args.root)
-    print(json.dumps(write_outputs(args.root, records), indent=2, sort_keys=True))
+    manifest = write_outputs(args.root, records)
+    if args.metrics_jsonl is not None:
+        manifest = write_training_metrics(args.root, args.metrics_jsonl)
+    print(json.dumps(manifest, indent=2, sort_keys=True))
     return 0
 
 

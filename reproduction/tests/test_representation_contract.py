@@ -267,3 +267,24 @@ def test_analysis_writes_learning_package_deliverables(tmp_path):
     persisted = json.loads((tmp_path / "representation_manifest.json").read_text())
     assert persisted["arrays"]["feat"]["dtype"] == "float32"
     assert manifest["paper_comparison"] is False
+
+
+def test_training_metrics_are_aggregated_without_reimplementation(tmp_path):
+    analyze = load_analyze()
+    metrics_path = tmp_path / "metrics.jsonl"
+    metrics_path.write_text(
+        "\n".join(
+            [
+                json.dumps({"step": 100, "model_loss": 2.0, "kl": 1.0, "fps": 10.0}),
+                json.dumps({"step": 200, "model_loss": 1.0, "kl": 0.5, "fps": 12.0}),
+            ]
+        )
+        + "\n"
+    )
+
+    manifest = analyze.write_training_metrics(tmp_path, metrics_path)
+
+    assert (tmp_path / "training_metrics.csv").is_file()
+    assert (tmp_path / "plots" / "training_health.png").is_file()
+    assert manifest["rows"] == 2
+    assert "model_loss" in manifest["columns"]
