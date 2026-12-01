@@ -97,8 +97,9 @@ analyze_existing_main_cell() {
 }
 
 wait_for_active_pids() {
+  local pids="${*:-${SCREEN_ACTIVE_PIDS:-}}"
   local pid
-  for pid in ${SCREEN_ACTIVE_PIDS:-}; do
+  for pid in $pids; do
     while kill -0 "$pid" 2>/dev/null; do
       log "active run PID $pid is still alive"
       sleep 60
@@ -129,7 +130,7 @@ run_main_cell() {
       --envs 16 \
       --device cuda:0 \
       --logdir "$run_dir"
-  ) > "$run_dir/console.log" 2>&1
+  ) > "$run_dir/console.log" 2>&1 &
   train_pid=$!
   if [[ "$policy" == "milestones" ]]; then
     "$main_python" "$capture_script" \
@@ -183,7 +184,7 @@ run_r2_cell() {
       trainer.eval_episode_num=10 \
       trainer.steps="$steps" \
       logdir="$run_dir"
-  ) > "$run_dir/console.log" 2>&1
+  ) > "$run_dir/console.log" 2>&1 &
   train_pid=$!
   if [[ "$policy" == "milestones" ]]; then
     "$main_python" "$capture_script" \
@@ -249,10 +250,18 @@ case "$profile" in
 
       (
         gpu="$gpu_b"
-        run_r2_cell r2-proprio-walker-walk-s0 dmc_proprio dmc_walker_walk 500000 milestones || {
-          log "stopping GPU $gpu lane after r2-proprio failure"
-          exit 1
-        }
+        if [[ -n "${SCREEN_SECONDARY_ACTIVE_PIDS:-}" ]]; then
+          wait_for_active_pids "$SCREEN_SECONDARY_ACTIVE_PIDS"
+          analyze_cell r2-proprio-walker-walk-s0 r2dreamer dmc_proprio dmc_walker_walk || {
+            log "stopping GPU $gpu lane after invalid resumed r2-proprio analysis"
+            exit 1
+          }
+        else
+          run_r2_cell r2-proprio-walker-walk-s0 dmc_proprio dmc_walker_walk 500000 milestones || {
+            log "stopping GPU $gpu lane after r2-proprio failure"
+            exit 1
+          }
+        fi
         run_r2_cell r2-vision-walker-walk-s0 dmc_vision dmc_walker_walk 1000000 milestones || {
           log "stopping GPU $gpu lane after r2-vision failure"
           exit 1
