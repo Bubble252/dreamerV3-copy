@@ -51,3 +51,41 @@ def test_task_scores_aggregate_mean_median_and_std():
     assert result["mean"] == 20.0
     assert result["median"] == 20.0
     assert result["std"] == pytest.approx(8.16496580927726)
+
+
+def test_domain_summary_reproduces_exact_paper_targets():
+    compare = load_compare()
+    cells = [
+        {"task": "dmc_task_a", "seed": 0, "eval_return": 100.0, "status": "PASS"},
+        {"task": "dmc_task_a", "seed": 1, "eval_return": 100.0, "status": "PASS"},
+        {"task": "dmc_task_b", "seed": 0, "eval_return": 200.0, "status": "PASS"},
+        {"task": "dmc_task_b", "seed": 1, "eval_return": 200.0, "status": "PASS"},
+    ]
+    targets = {
+        "mean": 150.0,
+        "median": 150.0,
+        "tasks": {"dmc_task_a": 100.0, "dmc_task_b": 200.0},
+    }
+
+    result = compare.aggregate_domain(cells, targets, expected_cells=4)
+
+    assert result["status"] == "REPRODUCED"
+    assert result["coverage"] == 1.0
+    assert result["tasks"]["dmc_task_a"]["mean"] == 100.0
+    assert result["mean_relative_error"] == 0.0
+
+
+def test_domain_summary_rejects_incomplete_cells():
+    compare = load_compare()
+    cells = [
+        {"task": "dmc_task_a", "seed": 0, "eval_return": 100.0, "status": "PASS"}
+    ]
+    targets = {
+        "mean": 100.0,
+        "median": 100.0,
+        "tasks": {"dmc_task_a": 100.0},
+    }
+
+    result = compare.aggregate_domain(cells, targets, expected_cells=2)
+
+    assert result["status"] == "INVALID_INCOMPLETE_EVAL"
