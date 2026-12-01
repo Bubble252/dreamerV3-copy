@@ -1,6 +1,6 @@
 # DMC Phase 4 Screen Progress
 
-**Updated**: 2026-12-01 19:55 +08:00<br>
+**Updated**: 2026-12-01 20:44 +08:00<br>
 **Status**: `RUNNING / REDUCED_SCOPE / SINGLE_GPU`; reduced Gate 4 not reached
 
 Scope: [reduced Walker-only matrix](../configs/dmc_reduced_matrix.json). The two main
@@ -17,15 +17,22 @@ Walker screens are also the two reduced formal cells; their role is
 | `configs.yaml` SHA-256 | `6ddfa13ed0f0329a7dd079a01c80ac5eca3cca2238ee01c5f6b2bf3b13762779` |
 | physical GPU | 2 |
 | process | alive |
-| latest observed step | `245,000 / 500,000` |
-| latest complete eval | step `245,000`, return `939.4846313476562`, 10 episodes |
-| latest training episodes | 16-env batch at step `239,976`, finite |
-| milestones captured | `125K` |
+| latest observed step | `275,016 / 500,000` |
+| latest complete eval | step `274,984`, return `928.1819641113282`, 10 episodes |
+| latest training episodes | 16-env batch at step `271,976`, finite |
+| milestones captured | `125K`, `250K`（250K 实际观测为 274,984） |
 | monitor | alive; exits when trainer exits |
 | next screen queue | alive; waits for GPU 2 to be fully free |
 
 `step_125000.pt` SHA-256:
 `61a2ce3299001990fcffa16c9784d6fe01586de0e4103efeb4c6b79fdbebf072`.
+
+`step_250000.pt` SHA-256:
+`5bbb3e9f960ff4a91f9bccf3c32276bcd571dec27dfd79dbc65a6f71cb850658`.
+
+The earlier monitor only accepted steps near the target, so it missed the 250K crossing.
+The fixed monitor now saves every 100K and records any pre-monitor misses explicitly.
+For this run, 100K/200K were already missed; 300K onward use the new grid.
 
 Evaluation history:
 
@@ -41,6 +48,7 @@ Evaluation history:
 | 165,000 | 932.7842 | 500 | 10 |
 | 214,984 | 897.8379 | 500 | 10 |
 | 245,000 | 939.4846 | 500 | 10 |
+| 274,984 | 928.1820 | 500 | 10 |
 
 ## Resources
 
