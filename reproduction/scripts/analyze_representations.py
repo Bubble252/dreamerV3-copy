@@ -388,35 +388,44 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
             ],
             axis=0,
         )
-        plt.figure(figsize=(7, 4))
-        plt.plot(HORIZONS, reward_errors, marker="o", label="reward")
-        if "open_loop_mse_by_horizon" in records[0]["arrays"]:
-            image_errors = np.mean(
-                [
-                    record["arrays"]["open_loop_mse_by_horizon"]
-                    for record in records
-                ],
-                axis=0,
-            )
-            axis = plt.gca().twinx()
-            axis.plot(HORIZONS, image_errors, marker="s", color="tab:orange")
-            axis.set_ylabel("image MSE")
+        series = [("reward absolute error", reward_errors)]
         if "posterior_prior_kl_by_horizon" in records[0]["arrays"]:
-            kl_values = np.mean(
-                [
-                    record["arrays"]["posterior_prior_kl_by_horizon"]
-                    for record in records
-                ],
-                axis=0,
+            series.append(
+                (
+                    "posterior-prior KL",
+                    np.mean(
+                        [
+                            record["arrays"]["posterior_prior_kl_by_horizon"]
+                            for record in records
+                        ],
+                        axis=0,
+                    ),
+                )
             )
-            plt.plot(HORIZONS, kl_values, marker="^", label="posterior-prior KL")
-        plt.xlabel("open-loop horizon")
-        plt.ylabel("reward absolute error")
-        plt.xticks(HORIZONS)
-        plt.legend()
-        plt.tight_layout()
-        plt.savefig(plots / "open_loop_horizons.png", dpi=160)
-        plt.close()
+        if "open_loop_mse_by_horizon" in records[0]["arrays"]:
+            series.append(
+                (
+                    "image MSE",
+                    np.mean(
+                        [
+                            record["arrays"]["open_loop_mse_by_horizon"]
+                            for record in records
+                        ],
+                        axis=0,
+                    ),
+                )
+            )
+        fig, axes = plt.subplots(
+            1, len(series), figsize=(4.5 * len(series), 3.5), squeeze=False
+        )
+        for axis, (label, values) in zip(axes[0], series):
+            axis.plot(HORIZONS, values, marker="o")
+            axis.set_title(label)
+            axis.set_xlabel("open-loop horizon")
+            axis.set_xticks(HORIZONS)
+        fig.tight_layout()
+        fig.savefig(plots / "open_loop_horizons.png", dpi=160)
+        plt.close(fig)
 
     has_vision = all(
         "reconstruction_image" in record["arrays"] for record in records
