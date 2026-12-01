@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-01<br>
 **Parent**: `repro_dreamerv3_dmc_reduced_1seed_20261201.md`<br>
-**Status**: `D1_PENDING`
+**Status**: `D1_DECIDED / D2_PENDING`
 
 本文件逐项记录会影响实验范围、结论强度、运行时间或数据保留的决定。每次只讨论一项；
 用户确认后再把该项从 `PENDING` 改为 `DECIDED`，并同步到主 Goal 文档。
@@ -23,8 +23,8 @@
 
 | ID | 决策 | 推荐 | 状态 |
 |---|---|---|---|
-| D1 | 每域保留几个 formal 任务 | 6/6 tasks | `PENDING` |
-| D2 | 是否接受单卡约 14 天总运行时间 | 接受，并允许运行期间继续做分析 | `PENDING` |
+| D1 | 每域保留几个 formal 任务 | 每域只保留 Walker Walk，共 2 cells | `DECIDED` |
+| D2 | screen 与 formal 是否复用 run | 独立运行，避免把 screen 写成 formal | `PENDING` |
 | D3 | 4 个 Walker screen 后是否停下复核 | 停下复核，再批准 formal | `PENDING` |
 | D4 | checkpoint/日志保留策略 | 保留 milestone、formal final 和全部日志 | `PENDING` |
 | D5 | 失败与 stall 处理策略 | 同配置补一次；Gate 连续失败两次进入 research | `PENDING` |
@@ -38,20 +38,37 @@
 
 | 方案 | Proprio | Vision | formal cells | 单卡预计总时间 |
 |---|---:|---:|---:|---:|
-| 6/6 | 6 | 6 | 12 | 约 14.3 天 |
-| 5/5 | 5 | 5 | 10 | 约 12.5 天 |
-| 4/4 | 4 | 4 | 8 | 约 10.7 天 |
+| 1/1 | 1 | 1 | 2 | 见 D2 |
 
 ### 影响
 
-- 6/6 保留更多任务族和更可信的代表性；
-- 5/5 可省约 1.8 天，但必须删掉两个已冻结任务；
-- 4/4 可省约 3.6 天，但只剩 8 个 formal cells，结论更弱；
-- 每个方案都要保留 4 个 Walker screen，因此 screen 成本不变。
+- 用户已经选择 Proprio/Vision 各一个共同任务：Walker Walk；
+- 2 个 formal cells 是 Proprio Walker Walk 和 Vision Walker Walk；
+- 这已经是可比较的最小双域集合。
 
 ### 推荐
 
-保持 6/6：用户已经选择 reduced B，继续砍任务会进一步削弱对任务覆盖和实现差异的解释。
+每个域使用 Walker Walk。
+
+### 用户决定
+
+`DECIDED (2026-12-01): Proprio Walker Walk + Vision Walker Walk`
+
+## D2：screen 与 formal 是否复用训练 run
+
+### 选项
+
+| 方案 | Run 数 | 单卡剩余预计 | 结论 |
+|---|---:|---:|---|
+| 独立 screen + formal | 4 screen + 2 formal | 约 5.4 天 | 严格保持 screen/formal provenance 分离 |
+| 复用两个 main screen | 4 screen | 约 3.6 天 | screen 同时承担 reduced formal，需明确标注 `screen_and_formal` |
+| 只跑主实现两个任务 | 2 | 约 1.8 天 | 节省最多，但取消 r2dreamer 对照 |
+
+### 推荐
+
+复用两个主实现 Walker screen：这两个 run 已经使用完整 500K/1M、seed 0、
+`envs=16` 和 10 episodes，与 reduced formal 协议相同。报告必须写明它们同时承担
+screen 和 reduced formal，不能伪装为独立复验。
 
 ### 用户决定
 

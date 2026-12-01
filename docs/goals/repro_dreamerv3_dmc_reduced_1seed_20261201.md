@@ -14,20 +14,20 @@
 按实测约 9 FPS 估算：
 
 - 当前 run 已完成约 `225K / 500K`；
-- 剩余 3 个 Walker screen 加 12 个 formal run 约需 14 天；
+- 若保留 4 个 Walker screen 并独立跑 2 个 formal cell，总共约需 5.4 天；
 - 这是 GPU 计算时间，不是 token 或人工操作时间；
 - 期间不依赖 8 卡并行，但任何新增 GPU 都可以让排队任务并行缩短总墙钟时间。
 
 ## 1. 目标
 
-在保留 8×4090 工程链路和全部关键诊断的前提下，把计算量压到可执行范围：
+在保留工程链路和关键诊断的前提下，把计算量压到可执行范围：
 
-- 只比较主实现与 r2dreamer 的 Walker Walk 1-seed screen；
-- 只对每域 6 个代表任务做主实现 1-seed formal；
+- 只使用 Walker Walk 一个共同任务；
+- Proprio Walker Walk 和 Vision Walker Walk 各 1 个 seed-0 formal cell；
 - 保留 Walker 25%/50%/100% checkpoint 表征分析；
 - 用明确标签 `REDUCED_REPRODUCED` 或 `REDUCED_DATA_MISMATCH` 报告结果。
 
-本 Goal 是缩小复现，不是论文 Table 11/12 的严格复现，不覆盖全部 18/20 任务，
+本 Goal 是单任务缩小复现，不是论文 Table 11/12 的严格复现，不覆盖其他任务，
 也没有 5-seed 标准差。
 
 ## 2. 选择 B 的原因
@@ -35,16 +35,18 @@
 完整矩阵是 `18×5 + 20×5 = 190` 个 formal run。在当前约 9.7 FPS 的单卡上，
 screen 加 formal 需要数月；即使 8 张 GPU 全可用，formal 也预计约 21 天。
 
-B 把总运行数从 198 降到 16，预计总 GPU 时间从约 4,300 小时降到约 342 小时。
+用户进一步把 formal 缩到一个共同任务 Walker Walk，Proprio/Vision 共 2 个 formal
+cell。若保留 4 个 Walker screen，预计总 GPU 时间约 128.5 小时；若允许复用两个
+主实现 screen 作为 formal 结果，则约 85.7 小时。两种口径必须在报告中明确区分。
 
 ## 3. 冻结任务
 
-主实现 formal，每域 1 个 seed：
+主实现 formal，Walker Walk，每域 1 个 seed：
 
 | Domain | Tasks |
 |---|---|
-| Proprio | `dmc_acrobot_swingup`, `dmc_cup_catch`, `dmc_cheetah_run`, `dmc_finger_spin`, `dmc_hopper_hop`, `dmc_walker_walk` |
-| Vision | `dmc_acrobot_swingup`, `dmc_cup_catch`, `dmc_cheetah_run`, `dmc_hopper_hop`, `dmc_quadruped_run`, `dmc_walker_walk` |
+| Proprio | `dmc_walker_walk` |
+| Vision | `dmc_walker_walk` |
 
 Walker comparison screen：
 
@@ -74,11 +76,10 @@ autoresearch:
 
 ## 5. 判定
 
-- 12/12 formal cells 有效、有限；
+- 2/2 formal cells 有效、有限；
 - 4/4 Walker screen 有完整评价和 milestone；
 - 每任务允许误差：`abs(reproduced - paper) <= max(20, 0.15 * paper)`；
-- 至少 5/6 任务通过；
-- 子集 mean 和 median 相对误差均不超过 10%；
+- Proprio Walker Walk 和 Vision Walker Walk 都须满足论文任务误差阈值；
 - 全部满足：`REDUCED_REPRODUCED`；
 - 覆盖完整但阈值不满足：`REDUCED_DATA_MISMATCH`；
 - 缺 cell 或非有限：`INVALID_INCOMPLETE_EVAL`；
@@ -108,11 +109,11 @@ autoresearch:
 - [ ] 运行 `validate_run.py`，要求 4/4 PASS
 - [ ] commit：`feat(dreamer): record reduced Walker screen`
 
-### Task R3：12-cell formal
+### Task R3：2-cell formal
 
 - [ ] 启动前再次审计 GPU、磁盘、worktree commit 和已有进程
-- [ ] Proprio 6 tasks × seed 0 × 500K
-- [ ] Vision 6 tasks × seed 0 × 1M
+- [ ] Proprio Walker Walk × seed 0 × 500K
+- [ ] Vision Walker Walk × seed 0 × 1M
 - [ ] 每 run 记录 config hash、commit、GPU、logdir 和 checkpoint hash
 - [ ] 失败 run 保留日志，只按相同配置补缺失 cell
 - [ ] 生成 `reproduction/results/reduced_proprio_summary.json`
@@ -124,7 +125,7 @@ autoresearch:
 ### Task R4：表征与最终报告
 
 - [ ] 对两个实现、两个域的 Walker 25%/50%/100% checkpoint 提取固定 episode；
-- [ ] 对主实现 Proprio/Vision Cheetah final checkpoint 提取表征；
+- [ ] 对 Walker screen 的四个最终 checkpoint 生成形态与实现对照；
 - [ ] 生成 PCA、KL、code usage、open-loop、calibration、action sensitivity；
 - [ ] 写明 `REDUCED_SCOPE`、缺失任务、缺失 seeds 和不可外推结论；
 - [ ] 更新 `research/LEDGER.jsonl`；
@@ -153,7 +154,7 @@ git diff --check
 
 ### 已定
 
-- [x] 复现范围改为 B：4 个 Walker implementation screen + 12 个 representative formal；
+- [x] D1：Proprio/Vision 都只选择 Walker Walk，共 2 个 formal cells；
 - [x] formal 只跑主实现，r2dreamer 只用于 Walker implementation screen；
 - [x] formal seed 固定为 `0`；
 - [x] 保留 `500K/1M`、`envs=16`、`eval_episode_num=10` 和 action repeat 2；
@@ -165,11 +166,9 @@ git diff --check
 
 ### 待用户确认
 
-- [ ] 按决策台账逐项确认 D1–D8。
-- [ ] 任务数是否保持每域 6 个。若降到每域 4 个，可再省约 `3.6` 天，但只能覆盖
-      8/12 formal cells。
-- [ ] 是否接受单卡预计约 14 天连续占用。
-- [ ] 4 个 Walker screen 完成后，是否先停下来复核再启动 12-cell formal。
+- [ ] 按决策台账逐项确认 D2–D8。
+- [ ] 是否接受单卡预计约 5.4 天连续占用。
+- [ ] 4 个 Walker screen 完成后，是否先停下来复核再执行 2-cell formal。
 
 ### 建议默认项（无异议即可执行）
 

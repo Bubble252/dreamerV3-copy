@@ -11,19 +11,19 @@ def load_json(path: Path) -> dict:
     return json.loads(path.read_text())
 
 
-def test_reduced_profile_has_twelve_formal_cells():
+def test_reduced_profile_has_two_formal_cells():
     matrix = load_json(REDUCED_PATH)
 
     assert matrix["profile"] == "REDUCED_1SEED"
     assert matrix["seeds"] == [0]
     assert matrix["envs"] == 16
     assert matrix["eval_episode_num"] == 10
-    assert len(matrix["domains"]["dmc_proprio"]["tasks"]) == 6
-    assert len(matrix["domains"]["dmc_vision"]["tasks"]) == 6
+    assert matrix["domains"]["dmc_proprio"]["tasks"] == ["dmc_walker_walk"]
+    assert matrix["domains"]["dmc_vision"]["tasks"] == ["dmc_walker_walk"]
     assert (
         len(matrix["domains"]["dmc_proprio"]["tasks"])
         + len(matrix["domains"]["dmc_vision"]["tasks"])
-    ) * len(matrix["seeds"]) == 12
+    ) * len(matrix["seeds"]) == 2
 
 
 def test_reduced_tasks_exist_in_frozen_paper_targets():
