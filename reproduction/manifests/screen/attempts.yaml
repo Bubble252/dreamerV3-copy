@@ -1,0 +1,25 @@
+schema_version: 1
+date: 2026-12-01
+eligible_for_gate4: false
+attempts:
+  - cell_id: main-proprio-walker-walk-s0-attempt1-cuda-leak
+    implementation: dreamerv3-torch
+    domain: dmc_proprio
+    task: dmc_walker_walk
+    requested_steps: 500000
+    observed_steps: 5000
+    status: INVALID_GPU_ISOLATION
+    reason: >-
+      The process launched with --device cuda:2 also initialized a CUDA context
+      on physical GPU 0. The attempt was stopped and preserved.
+  - cell_id: r2-proprio-walker-walk-s0-attempt1-overlap
+    implementation: r2dreamer
+    domain: dmc_proprio
+    task: dmc_walker_walk
+    requested_steps: 500000
+    observed_steps: 5000
+    status: INVALID_CONCURRENT_GPU
+    reason: >-
+      The initial queue observed no allocated CUDA context before the main
+      retry allocated memory and started r2dreamer concurrently on GPU 2.
+      The attempt was stopped and preserved.
