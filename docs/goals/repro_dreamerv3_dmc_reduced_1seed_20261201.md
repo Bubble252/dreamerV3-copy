@@ -14,7 +14,7 @@
 按实测约 9 FPS 估算：
 
 - 当前 run 已完成约 `225K / 500K`；
-- 若保留 4 个 Walker screen 并独立跑 2 个 formal cell，总共约需 5.4 天；
+- 两个主实现 Walker screen 同时作为 reduced formal；总计约需 3.6 天；
 - 这是 GPU 计算时间，不是 token 或人工操作时间；
 - 期间不依赖 8 卡并行，但任何新增 GPU 都可以让排队任务并行缩短总墙钟时间。
 
@@ -35,9 +35,9 @@
 完整矩阵是 `18×5 + 20×5 = 190` 个 formal run。在当前约 9.7 FPS 的单卡上，
 screen 加 formal 需要数月；即使 8 张 GPU 全可用，formal 也预计约 21 天。
 
-用户进一步把 formal 缩到一个共同任务 Walker Walk，Proprio/Vision 共 2 个 formal
-cell。若保留 4 个 Walker screen，预计总 GPU 时间约 128.5 小时；若允许复用两个
-主实现 screen 作为 formal 结果，则约 85.7 小时。两种口径必须在报告中明确区分。
+用户进一步把 formal 缩到一个共同任务 Walker Walk，并确认复用主实现
+Proprio/Vision Walker screen 作为 2 个 reduced formal cell。预计总 GPU 时间约
+85.7 小时。报告中必须写明每个主实现 cell 的 `run_role=screen_and_formal`。
 
 ## 3. 冻结任务
 
@@ -109,11 +109,11 @@ autoresearch:
 - [ ] 运行 `validate_run.py`，要求 4/4 PASS
 - [ ] commit：`feat(dreamer): record reduced Walker screen`
 
-### Task R3：2-cell formal
+### Task R3：aggregate 2-cell formal
 
 - [ ] 启动前再次审计 GPU、磁盘、worktree commit 和已有进程
-- [ ] Proprio Walker Walk × seed 0 × 500K
-- [ ] Vision Walker Walk × seed 0 × 1M
+- [ ] 用主实现 Proprio Walker screen 作为 formal cell
+- [ ] 用主实现 Vision Walker screen 作为 formal cell
 - [ ] 每 run 记录 config hash、commit、GPU、logdir 和 checkpoint hash
 - [ ] 失败 run 保留日志，只按相同配置补缺失 cell
 - [ ] 生成 `reproduction/results/reduced_proprio_summary.json`
@@ -155,6 +155,8 @@ git diff --check
 ### 已定
 
 - [x] D1：Proprio/Vision 都只选择 Walker Walk，共 2 个 formal cells；
+- [x] D2：复用主实现 Proprio/Vision Walker screen，run role 标为
+      `screen_and_formal`，不重复训练；
 - [x] formal 只跑主实现，r2dreamer 只用于 Walker implementation screen；
 - [x] formal seed 固定为 `0`；
 - [x] 保留 `500K/1M`、`envs=16`、`eval_episode_num=10` 和 action repeat 2；
@@ -167,8 +169,8 @@ git diff --check
 ### 待用户确认
 
 - [ ] 按决策台账逐项确认 D2–D8。
-- [ ] 是否接受单卡预计约 5.4 天连续占用。
-- [ ] 4 个 Walker screen 完成后，是否先停下来复核再执行 2-cell formal。
+- [ ] 是否接受单卡预计约 3.6 天连续占用。
+- [ ] 4 个 Walker screen 完成后，是否先停下来复核再汇总 2-cell formal。
 
 ### 建议默认项（无异议即可执行）
 

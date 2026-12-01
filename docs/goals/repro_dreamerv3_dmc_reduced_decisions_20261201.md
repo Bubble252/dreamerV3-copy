@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-01<br>
 **Parent**: `repro_dreamerv3_dmc_reduced_1seed_20261201.md`<br>
-**Status**: `D1_DECIDED / D2_PENDING`
+**Status**: `D1_DECIDED / D2_DECIDED / D3_PENDING`
 
 本文件逐项记录会影响实验范围、结论强度、运行时间或数据保留的决定。每次只讨论一项；
 用户确认后再把该项从 `PENDING` 改为 `DECIDED`，并同步到主 Goal 文档。
@@ -24,7 +24,7 @@
 | ID | 决策 | 推荐 | 状态 |
 |---|---|---|---|
 | D1 | 每域保留几个 formal 任务 | 每域只保留 Walker Walk，共 2 cells | `DECIDED` |
-| D2 | screen 与 formal 是否复用 run | 独立运行，避免把 screen 写成 formal | `PENDING` |
+| D2 | screen 与 formal 是否复用 run | 复用主实现 screen，标记 `screen_and_formal` | `DECIDED` |
 | D3 | 4 个 Walker screen 后是否停下复核 | 停下复核，再批准 formal | `PENDING` |
 | D4 | checkpoint/日志保留策略 | 保留 milestone、formal final 和全部日志 | `PENDING` |
 | D5 | 失败与 stall 处理策略 | 同配置补一次；Gate 连续失败两次进入 research | `PENDING` |
@@ -72,4 +72,4 @@ screen 和 reduced formal，不能伪装为独立复验。
 
 ### 用户决定
 
-`PENDING`
+`DECIDED (2026-12-01): reuse main-proprio and main-vision Walker screens as formal`

@@ -3,8 +3,9 @@
 **Updated**: 2026-12-01 19:05 +08:00<br>
 **Status**: `RUNNING / REDUCED_SCOPE / SINGLE_GPU`; reduced Gate 4 not reached
 
-Scope: [reduced 1-seed matrix](../configs/dmc_reduced_matrix.json). The full 190-run
-matrix is not active under this profile.
+Scope: [reduced Walker-only matrix](../configs/dmc_reduced_matrix.json). The two main
+Walker screens are also the two reduced formal cells; their role is
+`screen_and_formal`. No duplicate formal training will be launched.
 
 ## Main implementation: Proprio Walker Walk
 

@@ -47,3 +47,15 @@ def test_reduced_screen_keeps_only_four_walker_cells():
         "r2dreamer",
     }
     assert {cell["domain"] for cell in cells} == {"dmc_proprio", "dmc_vision"}
+
+
+def test_reduced_formal_reuses_two_main_walker_screens():
+    matrix = load_json(REDUCED_PATH)
+    formal_cells = matrix["formal_cells"]
+
+    assert matrix["formal_run_policy"] == "REUSE_MAIN_SCREEN"
+    assert {cell["cell_id"] for cell in formal_cells} == {
+        "main-proprio-walker-walk-s0",
+        "main-vision-walker-walk-s0",
+    }
+    assert all(cell["run_role"] == "screen_and_formal" for cell in formal_cells)

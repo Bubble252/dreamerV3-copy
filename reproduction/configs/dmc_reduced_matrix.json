@@ -6,6 +6,7 @@
   "seeds": [0],
   "envs": 16,
   "eval_episode_num": 10,
+  "formal_run_policy": "REUSE_MAIN_SCREEN",
   "domains": {
     "dmc_proprio": {
       "steps": 500000,
@@ -46,6 +47,26 @@
       "implementation": "r2dreamer",
       "domain": "dmc_vision",
       "task": "dmc_walker_walk"
+    }
+  ],
+  "formal_cells": [
+    {
+      "cell_id": "main-proprio-walker-walk-s0",
+      "implementation": "dreamerv3-torch",
+      "domain": "dmc_proprio",
+      "task": "dmc_walker_walk",
+      "seed": 0,
+      "run_role": "screen_and_formal",
+      "source_screen": "main-proprio-walker-walk-s0"
+    },
+    {
+      "cell_id": "main-vision-walker-walk-s0",
+      "implementation": "dreamerv3-torch",
+      "domain": "dmc_vision",
+      "task": "dmc_walker_walk",
+      "seed": 0,
+      "run_role": "screen_and_formal",
+      "source_screen": "main-vision-walker-walk-s0"
     }
   ],
   "statuses": [
