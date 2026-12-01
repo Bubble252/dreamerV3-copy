@@ -200,6 +200,7 @@ def test_analysis_writes_learning_package_deliverables(tmp_path):
         "action_sensitivity_feature": np.zeros((steps, 3, 2), dtype=np.float32),
         "action_sensitivity_reward": np.zeros((steps, 3, 2), dtype=np.float32),
         "action_sensitivity_value": np.zeros((steps, 3, 2), dtype=np.float32),
+        "open_loop_reward_mse_by_horizon": np.zeros(4, dtype=np.float32),
     }
     record = {
         "path": tmp_path / "episode_00.npz",
@@ -226,4 +227,5 @@ def test_analysis_writes_learning_package_deliverables(tmp_path):
     assert (tmp_path / "plots" / "calibration.png").is_file()
     assert (tmp_path / "plots" / "action_curves.png").is_file()
     assert (tmp_path / "plots" / "action_sensitivity.png").is_file()
+    assert (tmp_path / "plots" / "open_loop_horizons.png").is_file()
     assert manifest["paper_comparison"] is False

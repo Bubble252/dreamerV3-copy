@@ -41,7 +41,8 @@
     "reconstruction_image": {"shape": ["T", 64, 64, 3], "dtype": "float32", "unit": "[0,1]"},
     "reconstruction_mse": {"shape": ["T"], "dtype": "float32"},
     "open_loop_prediction": {"shape": ["T", 64, 64, 3], "dtype": "float32", "unit": "[0,1]"},
-    "open_loop_mse_by_horizon": {"shape": ["T", 4], "dtype": "float32"}
+    "open_loop_mse_by_horizon": {"shape": [4], "dtype": "float32"},
+    "open_loop_reward_mse_by_horizon": {"shape": [4], "dtype": "float32"}
   },
   "implementation_variants": {
     "dreamerv3-torch": {

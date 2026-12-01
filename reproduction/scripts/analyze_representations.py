@@ -18,6 +18,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
+HORIZONS = [1, 5, 15, 45]
+
+
 def effective_rank(features: np.ndarray) -> float | None:
     features = np.asarray(features, dtype=np.float64)
     if features.ndim != 2 or features.shape[0] == 0:
@@ -159,6 +162,11 @@ def episode_metrics(record: dict[str, Any]) -> dict[str, Any]:
         metrics["reconstruction_mse_mean"] = float(
             np.asarray(arrays["reconstruction_mse"]).mean()
         )
+    if "open_loop_reward_mse_by_horizon" in arrays:
+        for horizon, value in zip(
+            HORIZONS, arrays["open_loop_reward_mse_by_horizon"]
+        ):
+            metrics[f"open_loop_reward_mse_h{horizon}"] = float(value)
     return metrics
 
 
@@ -367,6 +375,35 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
     fig.savefig(plots / "action_sensitivity.png", dpi=160)
     plt.close(fig)
 
+    if "open_loop_reward_mse_by_horizon" in records[0]["arrays"]:
+        reward_errors = np.mean(
+            [
+                record["arrays"]["open_loop_reward_mse_by_horizon"]
+                for record in records
+            ],
+            axis=0,
+        )
+        plt.figure(figsize=(7, 4))
+        plt.plot(HORIZONS, reward_errors, marker="o", label="reward")
+        if "open_loop_mse_by_horizon" in records[0]["arrays"]:
+            image_errors = np.mean(
+                [
+                    record["arrays"]["open_loop_mse_by_horizon"]
+                    for record in records
+                ],
+                axis=0,
+            )
+            axis = plt.gca().twinx()
+            axis.plot(HORIZONS, image_errors, marker="s", color="tab:orange")
+            axis.set_ylabel("image MSE")
+        plt.xlabel("open-loop horizon")
+        plt.ylabel("reward absolute error")
+        plt.xticks(HORIZONS)
+        plt.legend()
+        plt.tight_layout()
+        plt.savefig(plots / "open_loop_horizons.png", dpi=160)
+        plt.close()
+
     has_vision = all(
         "reconstruction_image" in record["arrays"] for record in records
     )
@@ -489,6 +526,7 @@ def write_outputs(root: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
             "plots/calibration.png",
             "plots/action_curves.png",
             "plots/action_sensitivity.png",
+            "plots/open_loop_horizons.png",
         ],
     }
     if has_vision:

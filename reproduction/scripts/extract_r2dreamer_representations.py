@@ -162,6 +162,70 @@ def action_sensitivity(agent, post_stoch, post_deter, action, deltas: list[float
     }
 
 
+def open_loop_diagnostics(
+    agent,
+    arrays: dict[str, np.ndarray],
+    horizons: list[int],
+) -> dict[str, np.ndarray]:
+    import torch
+
+    actions = torch.as_tensor(arrays["action"], device=agent.device)
+    steps = len(actions)
+    reward_errors = []
+    image_errors = []
+    next_images: list[np.ndarray] = []
+    stoch_shape = arrays["post.logit"].shape[1:]
+    for horizon in horizons:
+        rewards = []
+        images = []
+        for start in range(max(0, steps - horizon)):
+            stoch = torch.as_tensor(
+                arrays["post.stoch"][start].reshape(stoch_shape)[None],
+                device=agent.device,
+            )
+            deter = torch.as_tensor(
+                arrays["deter"][start][None], device=agent.device
+            )
+            for offset in range(horizon):
+                stoch, deter = agent._frozen_rssm.img_step(
+                    stoch, deter, actions[start + offset][None]
+                )
+            feat = agent._frozen_rssm.get_feat(stoch, deter)
+            predicted_reward = scalar(agent._frozen_reward(feat).mode())
+            rewards.append(
+                abs(predicted_reward - float(arrays["reward"][start + horizon]))
+            )
+            if "observation_image" in arrays:
+                predicted_image = to_numpy(
+                    agent.decoder(stoch, deter)["image"].mode()[0]
+                )
+                target = arrays["observation_image"][start + horizon].astype(
+                    np.float32
+                ) / 255.0
+                images.append(float(np.mean((predicted_image - target) ** 2)))
+                if horizon == horizons[0]:
+                    next_images.append(predicted_image)
+        reward_errors.append(float(np.mean(rewards)) if rewards else float("nan"))
+        if "observation_image" in arrays:
+            image_errors.append(float(np.mean(images)) if images else float("nan"))
+    result = {
+        "open_loop_reward_mse_by_horizon": np.asarray(
+            reward_errors, dtype=np.float32
+        )
+    }
+    if "observation_image" in arrays:
+        result["open_loop_mse_by_horizon"] = np.asarray(
+            image_errors, dtype=np.float32
+        )
+        if next_images:
+            if len(next_images) < steps:
+                next_images.extend([next_images[-1]] * (steps - len(next_images)))
+            result["open_loop_prediction"] = np.stack(next_images[:steps]).astype(
+                np.float32
+            )
+    return result
+
+
 def extract_episode(
     agent,
     config,
@@ -177,7 +241,8 @@ def extract_episode(
     obs = env.reset()
     state = agent.get_initial_state(1)
     array_names = list(ARRAY_NAMES)
-    if "image" in obs:
+    has_visual_decoder = "image" in agent.decoder.cnn_shapes
+    if has_visual_decoder:
         array_names.extend(
             ["observation_image", "reconstruction_image", "reconstruction_mse"]
         )
@@ -248,7 +313,7 @@ def extract_episode(
                     [-0.5, 0.5],
                 )
             )
-            if "image" in batch:
+            if has_visual_decoder:
                 reconstruction = agent.decoder(post_stoch, post_deter)["image"].mode()
                 reconstruction_np = to_numpy(reconstruction[0])
                 observation_np = np.asarray(to_numpy(batch["image"][0]))
@@ -279,6 +344,7 @@ def extract_episode(
         step += 1
     env.close()
     finalized = {name: np.stack(values) for name, values in arrays.items()}
+    finalized.update(open_loop_diagnostics(agent, finalized, [1, 5, 15, 45]))
     metadata = {
         "episode": episode_id,
         "steps": step,
