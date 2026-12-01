@@ -4,6 +4,7 @@
 **状态**：`IN_PROGRESS`<br>
 **父 Goal**：`REPRO-DREAMERV3-DMC-P3P6`<br>
 **结果文档**：`reproduction/results/repro_dreamerv3_dmc_reduced_result_20261201.md`
+**决策台账**：`docs/goals/repro_dreamerv3_dmc_reduced_decisions_20261201.md`
 
 ## 0. 当前资源决定
 
@@ -164,6 +165,7 @@ git diff --check
 
 ### 待用户确认
 
+- [ ] 按决策台账逐项确认 D1–D8。
 - [ ] 任务数是否保持每域 6 个。若降到每域 4 个，可再省约 `3.6` 天，但只能覆盖
       8/12 formal cells。
 - [ ] 是否接受单卡预计约 14 天连续占用。
