@@ -1,7 +1,7 @@
 # DMC Phase 4 Screen Progress
 
-**Updated**: 2026-12-01 21:57 +08:00<br>
-**Status**: `RUNNING / REDUCED_SCOPE / DUAL_GPU_RUNNING`; reduced Gate 4 not reached
+**Updated**: 2026-12-02 13:27 +08:00<br>
+**Status**: `RECOVERING / REDUCED_SCOPE / DUAL_GPU_RUNNING`; reduced Gate 4 not reached
 
 Scope: [reduced Walker-only matrix](../configs/dmc_reduced_matrix.json). The two main
 Walker screens are also the two reduced formal cells; their role is
@@ -16,13 +16,12 @@ Walker screens are also the two reduced formal cells; their role is
 | harness commit at launch | `902c84b0c9c64ffa570fdd9fc34d4586479a6639` |
 | `configs.yaml` SHA-256 | `6ddfa13ed0f0329a7dd079a01c80ac5eca3cca2238ee01c5f6b2bf3b13762779` |
 | physical GPU | 2 |
-| process | alive |
-| latest observed step | `315,016 / 500,000` |
-| latest complete eval | step `314,984`, return `928.8784545898437`, 10 episodes |
-| latest training episodes | 16-env batch at step `314,984`, finite |
-| milestones captured | `125K`, `250K`, `300K`（250K 实际观测为 274,984） |
-| monitor | alive; exits when trainer exits |
-| screen queue | alive; dual-GPU lanes, preserving both active trainers |
+| process | complete |
+| latest observed step | `511,976 / 500,000` |
+| final complete eval | step `505,000`, return `953.8377746582031`, 10 episodes |
+| milestones captured | `125K`, `250K`, `300K`, `400K`, `500K` |
+| monitor | complete |
+| post-run analysis | running on GPU 2 |
 
 `step_125000.pt` SHA-256:
 `61a2ce3299001990fcffa16c9784d6fe01586de0e4103efeb4c6b79fdbebf072`.
@@ -50,17 +49,46 @@ Evaluation history:
 | 245,000 | 939.4846 | 500 | 10 |
 | 274,984 | 928.1820 | 500 | 10 |
 
-## r2dreamer: Proprio Walker Walk
+## r2dreamer: Proprio Walker Walk retry
 
 | 字段 | 值 |
 |---|---|
 | run | `/data/yhx/underwater-robotics/runs/dreamerv3-torch/20261201-screen/r2-proprio-walker-walk-s0` |
 | upstream commit | `becf3387` |
 | physical GPU | 3 |
-| process | alive |
-| trainer PID | `1291230` |
-| checkpoint monitor PID | `1298726` |
+| process | initializing on GPU 3 |
+| retry count | `1 / 1` |
+| checkpoints | written directly inside the training loop every real target |
 | next cell after analysis | `r2-vision-walker-walk-s0` |
+
+## Recovery incidents
+
+### Main Proprio analysis: compiled checkpoint keys
+
+The first post-run analysis attempted at 06:58 stopped when the extractor loaded a
+`torch.compile` checkpoint as an uncompiled `Dreamer`. The stored keys contained
+`_orig_mod`, while the fresh model did not. Commit `de7accb` normalizes those keys
+before loading. A real 125K checkpoint extraction smoke then completed one 500-step
+episode successfully.
+
+### r2dreamer attempt 1: no historical checkpoints
+
+The original r2dreamer entry point saved only `latest.pt` after training exited. The
+external monitor therefore had no historical weights and incorrectly duplicated the
+final weight under early target names. Those names are not valid time-series
+checkpoints. The attempt was preserved without deletion at:
+
+- run: `r2-proprio-walker-walk-s0-attempt1-no-historical-checkpoints`
+- checkpoints: `.../checkpoints/.../r2-proprio-walker-walk-s0-attempt1-no-historical-checkpoints`
+
+Commit `de7accb` adds a pinned-source checkpoint patch. The r2 training loop now
+writes each crossed target directly, records the observed step, writes the final
+budget checkpoint only after a normal exit, and emits `checkpoint_capture.json`.
+An end-to-end smoke produced real `step_320.pt` and `step_640.pt` files plus a
+`COMPLETE` manifest.
+
+The retry uses the same task, seed, budget, environment count and evaluation protocol.
+It is the one operationally permitted retry under D5.
 
 ## Resources
 
@@ -91,7 +119,7 @@ Evidence: `reproduction/results/dmc_task_probe.json`.
 
 ## Next
 
-1. Capture `400K` and `500K` checkpoints when reached.
-2. Validate the completed Walker run and add its YAML manifest.
-3. Complete and analyze the remaining three Walker screens on the audited two-GPU lanes.
-4. Aggregate the two main Walker cells and produce the reduced final report.
+1. Complete the main Proprio post-run analysis, then start main Vision on GPU 2.
+2. Complete and analyze the r2 Proprio retry, then start r2 Vision on GPU 3.
+3. Validate all four canonical Walker runs and aggregate the two main formal cells.
+4. Produce the reduced final report and result manifest.

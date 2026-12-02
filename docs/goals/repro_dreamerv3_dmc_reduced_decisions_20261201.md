@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-01<br>
 **Parent**: `repro_dreamerv3_dmc_reduced_1seed_20261201.md`<br>
-**Status**: `D1_DECIDED / D2_DECIDED / D3_DECIDED / D4_DECIDED / D5_DECIDED / D6_DECIDED / D7_DECIDED / D8_DECIDED / D9_DECIDED / D10_DECIDED / D11_DECIDED / D12_DECIDED`
+**Status**: `D1_DECIDED / D2_DECIDED / D3_DECIDED / D4_DECIDED / D5_DECIDED / D6_DECIDED / D7_DECIDED / D8_DECIDED / D9_DECIDED / D10_DECIDED / D11_DECIDED / D12_DECIDED / D13_DECIDED / D14_DECIDED`
 
 本文件逐项记录会影响实验范围、结论强度、运行时间或数据保留的决定。每次只讨论一项；
 用户确认后再把该项从 `PENDING` 改为 `DECIDED`，并同步到主 Goal 文档。
@@ -35,6 +35,8 @@
 | D10 | 每个 run 的分析时机 | 每条 run 结束后立即验证、提取和分析；允许不同 GPU 的 run 重叠 | `DECIDED` |
 | D11 | checkpoint 保存间隔 | 每 100K 一次，并保留 25%/50%/100% milestone | `DECIDED` |
 | D12 | 双卡执行拓扑 | GPU 2：主实现 Vision；GPU 3：r2 Proprio → r2 Vision | `DECIDED` |
+| D13 | checkpoint provenance | 拒绝把晚期权重补标成早期节点；r2 在训练循环内真实保存 | `DECIDED` |
+| D14 | 捕获故障后的补跑 | 原 run 保留，r2 Proprio 按原配置只补跑一次 | `DECIDED` |
 
 ## D1：任务覆盖
 
@@ -205,3 +207,25 @@ allowed after the user expanded the allocation from one to at most two GPUs.`
 - 双卡只改变排队拓扑，不改变 task、seed、预算、评价 episode 数或判定阈值。
 
 `DECIDED (2026-12-01): use physical GPUs 2 and 3; two lanes, one run per GPU`
+
+## D13：checkpoint 来源完整性
+
+主实现 checkpoint 由 `torch.compile` 保存，表征提取前必须移除 `_orig_mod`
+包装前缀。外部 monitor 只能在目标附近复制真实权重；若观测步骤已远晚于早期
+目标，该目标记为 missed，不能把最终权重伪装成早期权重。
+
+r2dreamer 原入口只在训练结束时保存 `latest.pt`。因此使用固定源码补丁，在训练
+循环跨过每个目标时直接保存 `step_<target>.pt`，并记录实际观测步骤。
+
+`DECIDED (2026-12-02): true checkpoint provenance is a hard validity requirement`
+
+## D14：r2 Proprio 捕获故障补跑
+
+r2 Proprio attempt 1 训练正常退出，但训练中没有历史 checkpoint，外部 monitor
+只能得到最终权重。该 attempt 已原样改名保留。按 D5 使用相同 task、seed、500K
+预算、`envs=16` 和 10 个 evaluation episodes 补跑一次。
+
+若 attempt 2 仍不能生成完整的真实 checkpoint 网格，按 `FAILED_RUNTIME` 处理，
+不再自动补跑第三次。
+
+`DECIDED (2026-12-02): one identical retry, preserve attempt 1, no third automatic retry`
