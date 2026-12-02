@@ -90,7 +90,36 @@ def test_checkpoint_capture_allows_step_quantization_tolerance():
 
     assert capture.should_copy(124_928, [125_000], tolerance=128) is True
     assert capture.should_copy(124_999, [125_000], tolerance=0) is False
-    assert capture.should_copy(254_984, [250_000], tolerance=128) is True
+    assert (
+        capture.should_copy(
+            254_984,
+            [250_000],
+            tolerance=128,
+            max_overshoot=8_192,
+        )
+        is True
+    )
+
+
+def test_checkpoint_capture_rejects_a_late_checkpoint_as_an_earlier_target():
+    capture = load_capture()
+
+    assert (
+        capture.should_copy(
+            497_120,
+            [100_000],
+            tolerance=128,
+            max_overshoot=8_192,
+        )
+        is False
+    )
+
+
+def test_checkpoint_monitor_can_use_latest_for_normal_final_exit():
+    capture = load_capture()
+
+    assert capture.final_target_on_exit(497_120, [500_000]) == 500_000
+    assert capture.final_target_on_exit(300_000, [500_000]) is None
 
 
 def test_checkpoint_monitor_can_detect_live_process():
@@ -98,6 +127,24 @@ def test_checkpoint_monitor_can_detect_live_process():
 
     assert capture.pid_alive(os.getpid()) is True
     assert capture.pid_alive(2_147_483_647) is False
+
+
+def test_extract_normalizes_torch_compile_wrapper_keys():
+    extract = load_extract()
+    marker = object()
+    state_dict = {
+        "_wm._orig_mod.encoder.weight": marker,
+        "_task_behavior._orig_mod._world_model.dynamics.W": "value",
+        "_expl_behavior.actor.weight": "plain",
+    }
+
+    normalized = extract.normalize_compiled_state_dict(state_dict)
+
+    assert normalized == {
+        "_wm.encoder.weight": marker,
+        "_task_behavior._world_model.dynamics.W": "value",
+        "_expl_behavior.actor.weight": "plain",
+    }
 
 
 def test_diagnostics_protocol_is_fixed():

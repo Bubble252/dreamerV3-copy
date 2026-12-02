@@ -166,14 +166,23 @@ run_r2_cell() {
   local task="$3"
   local steps="$4"
   local policy="$5"
-  local run_dir checkpoint_dir monitor_pid=0 train_pid
+  local run_dir checkpoint_dir checkpoint_targets monitor_pid=0 train_pid
   run_dir="$(prepare_cell "$cell")" || return 0
   checkpoint_dir="$checkpoint_root/$cell"
+  if [[ "$domain" == "dmc_proprio" ]]; then
+    checkpoint_targets="100000,125000,200000,250000,300000,400000,500000"
+  else
+    checkpoint_targets="100000,200000,250000,300000,400000,500000,600000,700000,800000,900000,1000000"
+  fi
   wait_for_gpu
   log "starting $cell on GPU $gpu"
   (
     cd "$r2_root"
     CUDA_VISIBLE_DEVICES="$gpu" MUJOCO_GL=osmesa PYOPENGL_PLATFORM=osmesa TORCHDYNAMO_DISABLE=1 \
+      DREAMERV3_HARNESS_SCRIPTS="$repo_root/reproduction/scripts" \
+      R2_CHECKPOINT_DIR="$checkpoint_dir" \
+      R2_CHECKPOINT_TARGETS="$checkpoint_targets" \
+      R2_RUN_DIR="$run_dir" \
       "$r2_python" train.py \
       env="$domain" \
       env.task="$task" \
@@ -186,7 +195,7 @@ run_r2_cell() {
       logdir="$run_dir"
   ) > "$run_dir/console.log" 2>&1 &
   train_pid=$!
-  if [[ "$policy" == "milestones" ]]; then
+  if [[ "$policy" == "milestones" && "${R2_INTEGRATED_CHECKPOINTS:-1}" != "1" ]]; then
     "$main_python" "$capture_script" \
       --run-dir "$run_dir" \
       --domain "$domain" \

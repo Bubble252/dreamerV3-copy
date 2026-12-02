@@ -113,6 +113,15 @@ def prepare_array(name: str, value: Any) -> np.ndarray:
     return array
 
 
+def normalize_compiled_state_dict(
+    state_dict: dict[str, Any],
+) -> dict[str, Any]:
+    return {
+        key.replace("_orig_mod.", ""): value
+        for key, value in state_dict.items()
+    }
+
+
 def build_agent(checkpoint_path: Path, domain: str, task: str, seed: int, device: str):
     sys.path.insert(0, str(REPO_ROOT))
     # dm_control initializes its renderer during the first import. Initialize it
@@ -136,7 +145,9 @@ def build_agent(checkpoint_path: Path, domain: str, task: str, seed: int, device
         iter(()),
     ).to(config.device)
     checkpoint = torch.load(checkpoint_path, map_location=config.device)
-    agent.load_state_dict(checkpoint["agent_state_dict"])
+    agent.load_state_dict(
+        normalize_compiled_state_dict(checkpoint["agent_state_dict"])
+    )
     agent.eval()
     agent.requires_grad_(requires_grad=False)
     try:

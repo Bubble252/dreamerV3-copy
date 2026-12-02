@@ -31,8 +31,29 @@ def checkpoint_targets(domain: str, interval_steps: int = 0) -> list[int]:
     return sorted(targets)
 
 
-def should_copy(step: int, expected_steps: list[int], tolerance: int = 0) -> bool:
-    return any(step >= target - tolerance for target in expected_steps)
+def should_copy(
+    step: int,
+    expected_steps: list[int],
+    tolerance: int = 0,
+    max_overshoot: int = 0,
+) -> bool:
+    return any(
+        target - tolerance <= step <= target + max_overshoot
+        for target in expected_steps
+    )
+
+
+def final_target_on_exit(
+    observed_step: int,
+    pending_targets: list[int],
+    tolerance: int = 4_096,
+) -> int | None:
+    if not pending_targets:
+        return None
+    target = pending_targets[-1]
+    if observed_step >= target - tolerance:
+        return target
+    return None
 
 
 def checkpoint_name(step: int) -> str:
@@ -102,6 +123,8 @@ def monitor(
     poll_seconds: float,
     timeout_seconds: int,
     tolerance_steps: int,
+    max_overshoot_steps: int,
+    final_exit_tolerance_steps: int,
     watch_pid: int | None,
     interval_steps: int,
 ) -> dict[str, Any]:
@@ -149,7 +172,22 @@ def monitor(
         observed = max(steps, default=0)
         if observed and checkpoint_path.is_file():
             target = pending[0]
-            if should_copy(observed, [target], tolerance_steps):
+            if observed > target + max_overshoot_steps:
+                missed.append(
+                    {
+                        "requested_step": target,
+                        "observed_step": observed,
+                        "reason": "crossed_after_capture_window",
+                    }
+                )
+                pending.pop(0)
+                continue
+            if should_copy(
+                observed,
+                [target],
+                tolerance_steps,
+                max_overshoot_steps,
+            ):
                 result = copy_checkpoint(
                     checkpoint_path, output_root / checkpoint_name(target)
                 )
@@ -161,6 +199,33 @@ def monitor(
             trainer_exited = True
             break
         time.sleep(poll_seconds)
+
+    if trainer_exited and pending and checkpoint_path.is_file():
+        steps = read_metric_steps(metrics_path)
+        observed = max(steps, default=0)
+        final_target = final_target_on_exit(
+            observed,
+            pending,
+            final_exit_tolerance_steps,
+        )
+        if final_target is not None:
+            for target in pending[:-1]:
+                missed.append(
+                    {
+                        "requested_step": target,
+                        "observed_step": observed,
+                        "reason": "no_checkpoint_before_training_exit",
+                    }
+                )
+            result = copy_checkpoint(
+                checkpoint_path,
+                output_root / checkpoint_name(final_target),
+            )
+            result["requested_step"] = final_target
+            result["observed_step"] = observed
+            result["copied_on_normal_exit"] = True
+            state["captured"].append(result)
+            pending = []
 
     state["pending_milestones"] = pending
     state["status"] = (
@@ -184,6 +249,8 @@ def main() -> int:
     parser.add_argument("--poll-seconds", type=float, default=1.0)
     parser.add_argument("--timeout-seconds", type=int, default=28_800)
     parser.add_argument("--tolerance-steps", type=int, default=0)
+    parser.add_argument("--max-overshoot-steps", type=int, default=8_192)
+    parser.add_argument("--final-exit-tolerance-steps", type=int, default=4_096)
     parser.add_argument("--watch-pid", type=int)
     parser.add_argument("--interval-steps", type=int, default=0)
     args = parser.parse_args()
@@ -195,6 +262,8 @@ def main() -> int:
         args.poll_seconds,
         args.timeout_seconds,
         args.tolerance_steps,
+        args.max_overshoot_steps,
+        args.final_exit_tolerance_steps,
         args.watch_pid,
         args.interval_steps,
     )

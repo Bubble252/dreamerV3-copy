@@ -1,0 +1,102 @@
+--- a/trainer.py
++++ b/trainer.py
+@@ -0,0 +1,5 @@
++import json
++import os
++import sys
++from pathlib import Path
++
+@@ -26,0 +32,86 @@
++        checkpoint_dir = os.environ.get("R2_CHECKPOINT_DIR", "").strip()
++        self.checkpoint_dir = (
++            Path(checkpoint_dir).expanduser() if checkpoint_dir else None
++        )
++        raw_targets = os.environ.get("R2_CHECKPOINT_TARGETS", "")
++        self.checkpoint_targets = sorted(
++            {int(value) for value in raw_targets.split(",") if value.strip()}
++        )
++        self._pending_checkpoints = list(self.checkpoint_targets)
++        self._captured_checkpoints = []
++        self._missed_checkpoints = []
++        self._checkpoint_previous_step = 0
++
++    def _checkpoint_helpers(self):
++        scripts = os.environ.get("DREAMERV3_HARNESS_SCRIPTS", "").strip()
++        if scripts and scripts not in sys.path:
++            sys.path.insert(0, scripts)
++        import r2_checkpointing
++
++        return r2_checkpointing
++
++    def _write_checkpoint_manifest(self):
++        if self.checkpoint_dir is None:
++            return
++        state = {
++            "run_dir": os.environ.get("R2_RUN_DIR", ""),
++            "checkpoint_dir": str(self.checkpoint_dir),
++            "requested_targets": self.checkpoint_targets,
++            "captured": self._captured_checkpoints,
++            "missed": self._missed_checkpoints,
++            "pending_targets": self._pending_checkpoints,
++            "status": "COMPLETE" if not self._pending_checkpoints else "RUNNING",
++        }
++        path = self.checkpoint_dir / "checkpoint_capture.json"
++        temporary = path.with_suffix(path.suffix + ".tmp")
++        temporary.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n")
++        temporary.replace(path)
++
++    def _save_checkpoint(self, agent, target, observed_step, *, final=False):
++        helpers = self._checkpoint_helpers()
++        result = helpers.save_r2_checkpoint(
++            agent=agent,
++            training_tools=tools,
++            checkpoint_path=self.checkpoint_dir / f"step_{target}.pt",
++            requested_step=target,
++            observed_step=observed_step,
++        )
++        result["copied_on_normal_exit"] = final
++        self._captured_checkpoints.append(result)
++        self._pending_checkpoints.remove(target)
++        self._write_checkpoint_manifest()
++
++    def _capture_crossed_checkpoints(self, agent, step):
++        if self.checkpoint_dir is None:
++            return
++        helpers = self._checkpoint_helpers()
++        crossed = helpers.crossed_targets(
++            self._checkpoint_previous_step,
++            step,
++            self._pending_checkpoints,
++        )
++        for target in crossed:
++            self._save_checkpoint(agent, target, step)
++        self._checkpoint_previous_step = step
++
++    def _capture_final_checkpoint(self, agent, step):
++        if self.checkpoint_dir is None:
++            return
++        helpers = self._checkpoint_helpers()
++        target = helpers.final_target_on_exit(
++            self._pending_checkpoints,
++            self.steps,
++        )
++        if target is not None:
++            for missed in self._pending_checkpoints:
++                if missed < target:
++                    self._missed_checkpoints.append(
++                        {
++                            "requested_step": missed,
++                            "observed_final_step": step,
++                            "reason": "no_checkpoint_before_training_exit",
++                        }
++                    )
++            self._save_checkpoint(agent, target, step, final=True)
++        self._write_checkpoint_manifest()
++
+@@ -189,0 +281,6 @@
++
++            self._capture_crossed_checkpoints(agent, step)
++
++        self._capture_final_checkpoint(agent, step)
++        self.logger.scalar("train/final_step", step)
++        self.logger.write(step)
